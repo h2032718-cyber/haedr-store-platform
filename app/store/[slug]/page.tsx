@@ -3,8 +3,11 @@ import ChatWidget from "@/components/ChatWidget";
 import ProductList from "@/components/ProductList";
 import { notFound } from "next/navigation";
 
-export default async function StorePage({ params }: { params: { slug: string } }) {
-  const { data: store, error } = await supabase.from("stores").select("*").eq("slug", params.slug).single();
+export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
+  // 1. انتظار params للحصول على الـ slug (الطريقة الصحيحة في Next.js 15)
+  const { slug } = await params; 
+
+  const { data: store, error } = await supabase.from("stores").select("*").eq("slug", slug).single();
 
   if (error || !store) {
     notFound();
@@ -24,7 +27,6 @@ export default async function StorePage({ params }: { params: { slug: string } }
     <div className="min-h-screen bg-black text-white font-sans pb-20" dir="rtl">
       <header className="p-8 text-center bg-gradient-to-b from-zinc-900 to-black border-b border-zinc-800">
         
-        {/* عرض الشعار إذا وجد */}
         {store.logo_url && (
           <img 
             src={store.logo_url} 
@@ -34,12 +36,10 @@ export default async function StorePage({ params }: { params: { slug: string } }
           />
         )}
 
-        {/* اسم المتجر باللون الأساسي */}
         <h1 className="text-4xl font-bold mb-2" style={{ color: primaryColor }}>{store.name}</h1>
         <p className="text-gray-400">{store.description}</p>
         <p className="text-sm text-green-400 mt-2">🟢 متجرك يعمل الآن</p>
 
-        {/* أزرار روابط التواصل الاجتماعي (تظهر فقط إذا تمت إضافتها) */}
         {(store.facebook_url || store.telegram_url || store.whatsapp_channel_url) && (
           <div className="flex justify-center flex-wrap gap-3 mt-6">
             {store.facebook_url && (
@@ -67,7 +67,6 @@ export default async function StorePage({ params }: { params: { slug: string } }
         {(!products || products.length === 0) ? (
           <p className="text-center text-gray-500">لا توجد منتجات حالياً.</p>
         ) : (
-          /* تمرير الألوان لمكون قائمة المنتجات */
           <ProductList products={products} whatsapp={store.owner_whatsapp} primaryColor={primaryColor} secondaryColor={secondaryColor} />
         )}
       </main>
