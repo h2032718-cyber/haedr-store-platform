@@ -21,6 +21,14 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
+  const fetchData = async (sId: string) => {
+    const { data: p } = await supabase.from("products").select("*").eq("store_id", sId).order("created_at", { ascending: false });
+    const { data: f } = await supabase.from("faqs").select("*").eq("store_id", sId).order("created_at", { ascending: false });
+    if (p) setProducts(p);
+    if (f) setFaqs(f);
+    setLoadingPage(false);
+  };
+
   useEffect(() => {
     const checkUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -30,8 +38,7 @@ export default function AdminPage() {
       }
       setUser(session.user);
 
-      // جلب المتجر المرتبط بإيميل التاجر فقط (بدون خطة طوارئ)
-      const { data: store, error } = await supabase
+      const { data: store } = await supabase
         .from("stores")
         .select("id")
         .eq("owner_email", session.user.email)
@@ -41,21 +48,12 @@ export default function AdminPage() {
         setStoreId(store.id);
         fetchData(store.id);
       } else {
-        // منع الدخول لأي شخص ليس لديه متجر مسجل
         setErrorMessage(`عذراً، لا يوجد متجر مرتبط بحسابك (${session.user.email}). يرجى التواصل مع مدير المنصة.`);
         setLoadingPage(false);
       }
     };
     checkUser();
   }, []);
-
-  const fetchData = async (sId: string) => {
-    const { data: p } = await supabase.from("products").select("*").eq("store_id", sId).order("created_at", { ascending: false });
-    const { data: f } = await supabase.from("faqs").select("*").eq("store_id", sId).order("created_at", { ascending: false });
-    if (p) setProducts(p);
-    if (f) setFaqs(f);
-    setLoadingPage(false);
-  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -123,7 +121,6 @@ export default function AdminPage() {
 
   if (loadingPage) return <div className="min-h-screen bg-black text-white flex items-center justify-center">جاري التحقق...</div>;
   
-  // شاشة الحظر (تظهر إذا لم يكن للتاجر متجر)
   if (!storeId) return (
     <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-8 text-center" dir="rtl">
       <div className="bg-red-900/20 border border-red-500/50 p-8 rounded-2xl max-w-md w-full">
@@ -166,7 +163,7 @@ export default function AdminPage() {
               {products.map((p) => (
                 <div key={p.id} className="flex justify-between items-center bg-zinc-900 p-2 rounded-lg border border-zinc-700 text-sm">
                   <div className="flex items-center gap-2">
-                    {p.image_url && <img src={p.image_url} className="w-8 h-8 rounded object-cover" />}
+                    {p.image_url && <img src={p.image_url} alt={p.name} className="w-8 h-8 rounded object-cover" />}
                     <span>{p.name}</span>
                   </div>
                   <div className="flex gap-2">
