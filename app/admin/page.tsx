@@ -8,6 +8,7 @@ export default function AdminPage() {
   const [loadingPage, setLoadingPage] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
+  // حالات المنتجات
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [priceSyp, setPriceSyp] = useState("");
@@ -15,17 +16,30 @@ export default function AdminPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [products, setProducts] = useState<any[]>([]);
   const [editingProduct, setEditingProduct] = useState<any>(null);
+  
+  // حالة اختيار القسم للمنتج
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+
+  // حالات الأقسام
+  const [categories, setCategories] = useState<any[]>([]);
+  const [newCategoryName, setNewCategoryName] = useState("");
+
+  // حالات البوت
   const [faqs, setFaqs] = useState<any[]>([]);
   const [faqQuestion, setFaqQuestion] = useState("");
   const [faqAnswer, setFaqAnswer] = useState("");
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
   const fetchData = async (sId: string) => {
     const { data: p } = await supabase.from("products").select("*").eq("store_id", sId).order("created_at", { ascending: false });
     const { data: f } = await supabase.from("faqs").select("*").eq("store_id", sId).order("created_at", { ascending: false });
+    const { data: c } = await supabase.from("categories").select("*").eq("store_id", sId).order("created_at", { ascending: true });
+    
     if (p) setProducts(p);
     if (f) setFaqs(f);
+    if (c) setCategories(c);
     setLoadingPage(false);
   };
 
@@ -38,17 +52,12 @@ export default function AdminPage() {
       }
       setUser(session.user);
 
-      const { data: store } = await supabase
-        .from("stores")
-        .select("id")
-        .eq("owner_email", session.user.email)
-        .maybeSingle();
-
+      const { data: store } = await supabase.from("stores").select("id").eq("owner_email", session.user.email).maybeSingle();
       if (store) {
         setStoreId(store.id);
         fetchData(store.id);
       } else {
-        setErrorMessage(`عذراً، لا يوجد متجر مرتبط بحسابك (${session.user.email}). يرجى التواصل مع مدير المنصة.`);
+        setErrorMessage(`عذراً، لا يوجد متجر مرتبط بحسابك.`);
         setLoadingPage(false);
       }
     };
@@ -60,6 +69,7 @@ export default function AdminPage() {
     window.location.replace("/login");
   };
 
+  // --- دوال المنتجات ---
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!storeId) return;
@@ -74,7 +84,15 @@ export default function AdminPage() {
       imageUrl = urlData.publicUrl;
     }
 
-    const productData = { name, price: parseFloat(price), price_syp: parseFloat(priceSyp), description, image_url: imageUrl };
+    const productData = { 
+      name, 
+      price: parseFloat(price), 
+      price_syp: parseFloat(priceSyp), 
+      description, 
+      image_url: imageUrl,
+      category_id: selectedCategory || null 
+    };
+
     let error;
     if (editingProduct) {
       const { error: updateError } = await supabase.from("products").update(productData).eq("id", editingProduct.id);
@@ -87,14 +105,21 @@ export default function AdminPage() {
     if (error) setMessage("حدث خطأ: " + error.message);
     else {
       setMessage(editingProduct ? "✅ تم تعديل المنتج!" : "✅ تم إضافة المنتج!");
-      setEditingProduct(null); setName(""); setPrice(""); setPriceSyp(""); setDescription(""); setImageFile(null);
+      setEditingProduct(null); setName(""); setPrice(""); setPriceSyp(""); setDescription(""); setImageFile(null); setSelectedCategory("");
       fetchData(storeId);
     }
     setLoading(false);
   };
 
   const handleEditProduct = (p: any) => {
-    setEditingProduct(p); setName(p.name); setPrice(p.price.toString()); setPriceSyp(p.price_syp?.toString() || ""); setDescription(p.description || ""); setImageFile(null); window.scrollTo({ top: 0, behavior: 'smooth' });
+    setEditingProduct(p); 
+    setName(p.name); 
+    setPrice(p.price.toString()); 
+    setPriceSyp(p.price_syp?.toString() || ""); 
+    setDescription(p.description || ""); 
+    setImageFile(null); 
+    setSelectedCategory(p.category_id || "");
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDeleteProduct = async (id: string) => {
@@ -103,6 +128,24 @@ export default function AdminPage() {
     fetchData(storeId);
   };
 
+  // --- دوال الأقسام ---
+  const handleAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!storeId || !newCategoryName.trim()) return;
+    setLoading(true);
+    const { error } = await supabase.from("categories").insert({ store_id: storeId, name: newCategoryName.trim() });
+    if (error) alert("خطأ: " + error.message);
+    else { setNewCategoryName(""); fetchData(storeId); }
+    setLoading(false);
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    if (!confirm("حذف هذا القسم؟") || !storeId) return;
+    await supabase.from("categories").delete().eq("id", id);
+    fetchData(storeId);
+  };
+
+  // --- دوال البوت ---
   const handleAddFaq = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!storeId) return;
@@ -141,22 +184,51 @@ export default function AdminPage() {
           <p className="text-gray-400 text-sm mt-1" dir="ltr">{user?.email}</p>
         </div>
 
+        {/* قسم إدارة الأقسام */}
+        <div className="bg-zinc-800 p-6 rounded-xl border border-zinc-700">
+          <h2 className="text-xl mb-4 font-bold text-[#00ff88]">📑 إدارة أقسام المتجر</h2>
+          <form onSubmit={handleAddCategory} className="flex gap-2 mb-4">
+            <input required type="text" placeholder="اسم القسم الجديد (مثال: شواحن، عطور...)" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} className="flex-grow bg-zinc-900 border border-zinc-700 rounded-lg p-2" />
+            <button disabled={loading} type="submit" className="bg-[#00ff88] text-black font-bold px-6 py-2 rounded-lg">إضافة</button>
+          </form>
+          <div className="flex flex-wrap gap-2">
+            {categories.map((cat) => (
+              <div key={cat.id} className="bg-zinc-900 border border-zinc-700 px-4 py-2 rounded-full flex items-center gap-2 text-sm">
+                <span>{cat.name}</span>
+                <button onClick={() => handleDeleteCategory(cat.id)} className="text-red-500 hover:text-red-400 font-bold">&times;</button>
+              </div>
+            ))}
+            {categories.length === 0 && <p className="text-gray-500 text-sm">لم تقم بإضافة أي أقسام بعد.</p>}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* إضافة/تعديل منتج */}
           <div className="bg-zinc-800 p-6 rounded-xl border border-zinc-700 h-fit">
             <h2 className="text-xl mb-4 font-bold">{editingProduct ? "تعديل المنتج" : "إضافة منتج"}</h2>
             {message && <div className="p-3 mb-4 rounded bg-zinc-700 text-sm">{message}</div>}
             <form onSubmit={handleSaveProduct} className="space-y-3">
               <input required type="text" placeholder="اسم المنتج" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2" />
+              
               <div className="grid grid-cols-2 gap-2">
                 <input required type="number" step="0.01" placeholder="السعر ($)" value={price} onChange={(e) => setPrice(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2" />
                 <input required type="number" placeholder="السعر (ل.س)" value={priceSyp} onChange={(e) => setPriceSyp(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2" />
               </div>
+
+              <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2 text-white">
+                <option value="">-- بدون قسم (اختياري) --</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>{cat.name}</option>
+                ))}
+              </select>
+
               <input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className="w-full text-sm file:bg-[#00d2ff] file:text-black file:rounded-full file:px-4 file:py-1 file:border-0" />
               <textarea placeholder="الوصف" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2 h-16"></textarea>
-              <button disabled={loading} type="submit" className="w-full bg-[#00ff88] text-black font-bold p-2 rounded-lg">{editingProduct ? "حفظ التعديلات" : "إضافة"}</button>
+              <button disabled={loading} type="submit" className="w-full bg-[#00d2ff] text-black font-bold p-2 rounded-lg">{editingProduct ? "حفظ التعديلات" : "إضافة"}</button>
             </form>
           </div>
 
+          {/* قائمة المنتجات */}
           <div className="bg-zinc-800 p-6 rounded-xl border border-zinc-700">
             <h2 className="text-xl mb-4 font-bold">المنتجات ({products.length})</h2>
             <div className="space-y-2 max-h-80 overflow-y-auto">
@@ -176,6 +248,7 @@ export default function AdminPage() {
           </div>
         </div>
         
+        {/* قسم البوت */}
         <div className="bg-zinc-800 p-6 rounded-xl border border-[#00d2ff] mt-8">
           <h2 className="text-xl mb-4 font-bold text-[#00d2ff]">🤖 إدارة ذكاء البوت (الأسئلة والأجوبة)</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
