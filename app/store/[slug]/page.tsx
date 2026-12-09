@@ -56,6 +56,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
             whatsapp={store.owner_whatsapp} 
             primaryColor={primaryColor} 
             secondaryColor={secondaryColor} 
+            storeSlug={store.slug}
           />
         )}
       </main>
