@@ -4,10 +4,24 @@ import { supabase } from "@/lib/supabase";
 
 export default function AdminPage() {
   const [user, setUser] = useState<any>(null);
-  const [storeId, setStoreId] = useState<string | null>(null);
+  const [store, setStore] = useState<any>(null);
   const [loadingPage, setLoadingPage] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
+  // حالات الإحصائيات
+  const [topWishlisted, setTopWishlisted] = useState<any[]>([]);
+
+  // حالات إعدادات المتجر
+  const [storeName, setStoreName] = useState("");
+  const [storeDesc, setStoreDesc] = useState("");
+  const [storeWhatsapp, setStoreWhatsapp] = useState("");
+  const [storeFb, setStoreFb] = useState("");
+  const [storeTg, setStoreTg] = useState("");
+  const [storeWaChannel, setStoreWaChannel] = useState("");
+  const [settingsMessage, setSettingsMessage] = useState("");
+  const [loadingSettings, setLoadingSettings] = useState(false);
+
+  // حالات المنتجات
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [priceSyp, setPriceSyp] = useState("");
@@ -17,9 +31,11 @@ export default function AdminPage() {
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>("");
 
+  // حالات الأقسام
   const [categories, setCategories] = useState<any[]>([]);
   const [newCategoryName, setNewCategoryName] = useState("");
 
+  // حالات البوت
   const [faqs, setFaqs] = useState<any[]>([]);
   const [faqQuestion, setFaqQuestion] = useState("");
   const [faqAnswer, setFaqAnswer] = useState("");
@@ -31,7 +47,30 @@ export default function AdminPage() {
     const { data: p } = await supabase.from("products").select("*").eq("store_id", sId).order("created_at", { ascending: false });
     const { data: f } = await supabase.from("faqs").select("*").eq("store_id", sId).order("created_at", { ascending: false });
     const { data: c } = await supabase.from("categories").select("*").eq("store_id", sId).order("created_at", { ascending: true });
-    if (p) setProducts(p);
+    
+    // جلب الإعجابات
+    const { data: w, error: wError } = await supabase.from("wishlists").select("product_id").eq("store_id", sId);
+    
+    if (wError) {
+      console.error("خطأ في جلب المفضلة للتاجر:", wError.message);
+    }
+
+    if (p) {
+      setProducts(p);
+      
+      if (w && p.length > 0) {
+        const counts: Record<string, number> = {};
+        w.forEach(item => { counts[item.product_id] = (counts[item.product_id] || 0) + 1; });
+        
+        const sortedProducts = p
+          .map(prod => ({ ...prod, likes: counts[prod.id] || 0 }))
+          .filter(prod => prod.likes > 0)
+          .sort((a, b) => b.likes - a.likes)
+          .slice(0, 3);
+        
+        setTopWishlisted(sortedProducts);
+      }
+    }
     if (f) setFaqs(f);
     if (c) setCategories(c);
     setLoadingPage(false);
@@ -42,8 +81,19 @@ export default function AdminPage() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { window.location.replace("/login"); return; }
       setUser(session.user);
-      const { data: store } = await supabase.from("stores").select("id").eq("owner_email", session.user.email).maybeSingle();
-      if (store) { setStoreId(store.id); fetchData(store.id); } 
+      
+      const { data: storeData } = await supabase.from("stores").select("*").eq("owner_email", session.user.email).maybeSingle();
+      if (storeData) { 
+        setStore(storeData);
+        setStoreName(storeData.name || "");
+        setStoreDesc(storeData.description || "");
+        setStoreWhatsapp(storeData.owner_whatsapp || "");
+        setStoreFb(storeData.facebook_url || "");
+        setStoreTg(storeData.telegram_url || "");
+        setStoreWaChannel(storeData.whatsapp_channel_url || "");
+        
+        fetchData(storeData.id); 
+      } 
       else { setErrorMessage(`عذراً، لا يوجد متجر مرتبط بحسابك.`); setLoadingPage(false); }
     };
     checkUser();
@@ -54,35 +104,41 @@ export default function AdminPage() {
     window.location.replace("/login");
   };
 
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!store) return;
+    setLoadingSettings(true); setSettingsMessage("");
+    
+    const { error } = await supabase.from("stores").update({
+      name: storeName, description: storeDesc, owner_whatsapp: storeWhatsapp,
+      facebook_url: storeFb || null, telegram_url: storeTg || null, whatsapp_channel_url: storeWaChannel || null
+    }).eq("id", store.id);
+
+    if (error) setSettingsMessage("حدث خطأ: " + error.message);
+    else setSettingsMessage("✅ تم حفظ إعدادات المتجر بنجاح!");
+    setLoadingSettings(false);
+  };
+
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!storeId) return;
+    if (!store) return;
+    if (!price && !priceSyp) { setMessage("خطأ: يجب إدخال سعر بالدولار أو بالليرة."); return; }
     
-    // التحقق من وجود سعر واحد على الأقل
-    if (!price && !priceSyp) {
-      setMessage("خطأ: يجب إدخال سعر بالدولار أو بالليرة السورية على الأقل.");
-      return;
-    }
-
     setLoading(true); setMessage("");
     let imageUrl = editingProduct ? editingProduct.image_url : "";
 
     if (imageFile) {
-      const fileName = `${Date.now()}-${imageFile.name}`;
+      const fileExt = imageFile.name.split('.').pop();
+      const fileName = `${Date.now()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage.from("products").upload(fileName, imageFile);
       if (uploadError) { setMessage("خطأ في رفع الصورة: " + uploadError.message); setLoading(false); return; }
       const { data: urlData } = supabase.storage.from("products").getPublicUrl(fileName);
       imageUrl = urlData.publicUrl;
     }
 
-    // معالجة الأسعار: إذا كانت فارغة نضعها 0
     const productData = { 
-      name, 
-      price: price ? parseFloat(price) : 0, 
-      price_syp: priceSyp ? parseFloat(priceSyp) : 0, 
-      description, 
-      image_url: imageUrl,
-      category_id: selectedCategory || null 
+      name, price: price ? parseFloat(price) : 0, price_syp: priceSyp ? parseFloat(priceSyp) : 0, 
+      description, image_url: imageUrl, category_id: selectedCategory || null 
     };
 
     let error;
@@ -90,7 +146,7 @@ export default function AdminPage() {
       const { error: updateError } = await supabase.from("products").update(productData).eq("id", editingProduct.id);
       error = updateError;
     } else {
-      const { error: insertError } = await supabase.from("products").insert({ ...productData, store_id: storeId });
+      const { error: insertError } = await supabase.from("products").insert({ ...productData, store_id: store.id });
       error = insertError;
     }
 
@@ -98,63 +154,58 @@ export default function AdminPage() {
     else {
       setMessage(editingProduct ? "✅ تم تعديل المنتج!" : "✅ تم إضافة المنتج!");
       setEditingProduct(null); setName(""); setPrice(""); setPriceSyp(""); setDescription(""); setImageFile(null); setSelectedCategory("");
-      fetchData(storeId);
+      fetchData(store.id);
     }
     setLoading(false);
   };
 
   const handleEditProduct = (p: any) => {
-    setEditingProduct(p); 
-    setName(p.name); 
-    setPrice(p.price > 0 ? p.price.toString() : ""); 
-    setPriceSyp(p.price_syp > 0 ? p.price_syp.toString() : ""); 
-    setDescription(p.description || ""); 
-    setImageFile(null); 
-    setSelectedCategory(p.category_id || "");
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setEditingProduct(p); setName(p.name); setPrice(p.price > 0 ? p.price.toString() : ""); 
+    setPriceSyp(p.price_syp > 0 ? p.price_syp.toString() : ""); setDescription(p.description || ""); 
+    setImageFile(null); setSelectedCategory(p.category_id || ""); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDeleteProduct = async (id: string) => {
-    if (!confirm("حذف المنتج؟") || !storeId) return;
+    if (!confirm("حذف المنتج؟") || !store) return;
     await supabase.from("products").delete().eq("id", id);
-    fetchData(storeId);
+    fetchData(store.id);
   };
 
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!storeId || !newCategoryName.trim()) return;
+    if (!store || !newCategoryName.trim()) return;
     setLoading(true);
-    const { error } = await supabase.from("categories").insert({ store_id: storeId, name: newCategoryName.trim() });
+    const { error } = await supabase.from("categories").insert({ store_id: store.id, name: newCategoryName.trim() });
     if (error) alert("خطأ: " + error.message);
-    else { setNewCategoryName(""); fetchData(storeId); }
+    else { setNewCategoryName(""); fetchData(store.id); }
     setLoading(false);
   };
 
   const handleDeleteCategory = async (id: string) => {
-    if (!confirm("حذف هذا القسم؟") || !storeId) return;
+    if (!confirm("حذف هذا القسم؟") || !store) return;
     await supabase.from("categories").delete().eq("id", id);
-    fetchData(storeId);
+    fetchData(store.id);
   };
 
   const handleAddFaq = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!storeId) return;
+    if (!store) return;
     setLoading(true);
-    const { error } = await supabase.from("faqs").insert({ store_id: storeId, question: faqQuestion, answer: faqAnswer });
+    const { error } = await supabase.from("faqs").insert({ store_id: store.id, question: faqQuestion, answer: faqAnswer });
     if (error) alert("خطأ: " + error.message);
-    else { setFaqQuestion(""); setFaqAnswer(""); fetchData(storeId); }
+    else { setFaqQuestion(""); setFaqAnswer(""); fetchData(store.id); }
     setLoading(false);
   };
 
   const handleDeleteFaq = async (id: string) => {
-    if (!confirm("حذف هذا السؤال؟") || !storeId) return;
+    if (!confirm("حذف هذا السؤال؟") || !store) return;
     await supabase.from("faqs").delete().eq("id", id);
-    fetchData(storeId);
+    fetchData(store.id);
   };
 
   if (loadingPage) return <div className="min-h-screen bg-black text-white flex items-center justify-center">جاري التحقق...</div>;
   
-  if (!storeId) return (
+  if (!store) return (
     <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-8 text-center" dir="rtl">
       <div className="bg-red-900/20 border border-red-500/50 p-8 rounded-2xl max-w-md w-full">
         <h1 className="text-2xl text-red-500 mb-4">⛔ غير مصرح بالدخول</h1>
@@ -168,11 +219,72 @@ export default function AdminPage() {
     <div className="min-h-screen bg-zinc-900 text-white p-4 md:p-8 flex flex-col" dir="rtl">
       <div className="max-w-5xl mx-auto w-full flex-grow space-y-8">
         
-        <div className="bg-zinc-800 p-4 rounded-xl mb-6 border border-zinc-700">
-          <h1 className="text-2xl font-bold text-[#00d2ff]">لوحة تحكم المتجر</h1>
-          <p className="text-gray-400 text-sm mt-1" dir="ltr">{user?.email}</p>
+        <div className="bg-zinc-800 p-4 rounded-xl mb-6 border border-zinc-700 flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold text-[#00d2ff]">لوحة تحكم المتجر</h1>
+            <p className="text-gray-400 text-sm mt-1" dir="ltr">{user?.email}</p>
+          </div>
         </div>
 
+        {/* قسم الإحصائيات */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-zinc-800 p-6 rounded-xl border border-zinc-700 flex items-center gap-4">
+            <div className="w-16 h-16 bg-[#00d2ff]/10 rounded-full flex items-center justify-center text-3xl">👁️</div>
+            <div>
+              <p className="text-gray-400 text-sm">إجمالي زوار المتجر</p>
+              <p className="text-3xl font-bold text-[#00d2ff]">{(store.total_visitors || 0).toLocaleString()} زائر</p>
+            </div>
+          </div>
+
+          <div className="bg-zinc-800 p-6 rounded-xl border border-zinc-700">
+            <h2 className="text-lg font-bold text-red-400 mb-3 flex items-center gap-2">❤️ المنتجات الأكثر إعجاباً</h2>
+            {topWishlisted.length > 0 ? (
+              <ul className="space-y-2">
+                {topWishlisted.map((p, idx) => (
+                  <li key={p.id} className="flex justify-between items-center text-sm">
+                    <span><span className="text-gray-500 ml-2">{idx + 1}.</span> {p.name}</span>
+                    <span className="bg-red-900/30 text-red-400 px-2 py-1 rounded text-xs">{p.likes} إعجاب</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-gray-500 text-sm mt-2">لا توجد إعجابات بعد. شارك متجرك!</p>
+            )}
+          </div>
+        </div>
+
+        {/* قسم إعدادات المتجر */}
+        <div className="bg-zinc-800 p-6 rounded-xl border border-yellow-500">
+          <h2 className="text-xl mb-4 font-bold text-yellow-500">⚙️ إعدادات المتجر الأساسية</h2>
+          {settingsMessage && <div className={`p-3 mb-4 rounded text-sm ${settingsMessage.includes("✅") ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-400"}`}>{settingsMessage}</div>}
+          
+          <form onSubmit={handleSaveSettings} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">اسم المتجر</label>
+                <input type="text" value={storeName} onChange={(e) => setStoreName(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2" />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">رقم الواتساب</label>
+                <input type="text" value={storeWhatsapp} onChange={(e) => setStoreWhatsapp(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2" dir="ltr" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm text-gray-400 mb-1">وصف المتجر</label>
+              <textarea value={storeDesc} onChange={(e) => setStoreDesc(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2 h-16"></textarea>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-zinc-700 pt-4">
+              <input type="url" value={storeFb} onChange={(e) => setStoreFb(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2 text-sm" placeholder="رابط فيسبوك" dir="ltr" />
+              <input type="url" value={storeTg} onChange={(e) => setStoreTg(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2 text-sm" placeholder="رابط تلغرام" dir="ltr" />
+              <input type="url" value={storeWaChannel} onChange={(e) => setStoreWaChannel(e.target.value)} className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2 text-sm" placeholder="رابط قناة واتساب" dir="ltr" />
+            </div>
+            <button disabled={loadingSettings} type="submit" className="w-full bg-yellow-500 text-black font-bold p-2 rounded-lg hover:bg-yellow-400 transition">
+              {loadingSettings ? "جاري الحفظ..." : "حفظ إعدادات المتجر"}
+            </button>
+          </form>
+        </div>
+
+        {/* قسم إدارة الأقسام */}
         <div className="bg-zinc-800 p-6 rounded-xl border border-zinc-700">
           <h2 className="text-xl mb-4 font-bold text-[#00ff88]">📑 إدارة أقسام المتجر</h2>
           <form onSubmit={handleAddCategory} className="flex gap-2 mb-4">

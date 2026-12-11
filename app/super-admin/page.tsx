@@ -20,7 +20,7 @@ export default function SuperAdminPage() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [primaryColor, setPrimaryColor] = useState("#00d2ff");
   const [secondaryColor, setSecondaryColor] = useState("#00ff88");
-  const [backgroundColor, setBackgroundColor] = useState("#000000"); // اللون الجديد
+  const [backgroundColor, setBackgroundColor] = useState("#000000");
   const [message, setMessage] = useState("");
   const [loadingForm, setLoadingForm] = useState(false);
 
@@ -73,13 +73,16 @@ export default function SuperAdminPage() {
     let imageUrl = currentHeroImage;
 
     if (heroImageFile) {
-      const fileName = `hero-${Date.now()}-${heroImageFile.name}`;
+      const fileExt = heroImageFile.name.split('.').pop();
+      const fileName = `hero-${Date.now()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage.from("logos").upload(fileName, heroImageFile);
+      
       if (uploadError) {
-        setSettingsMessage("خطأ في رفع الصورة: " + uploadError.message);
+        setSettingsMessage("خطأ في الرفع: " + uploadError.message);
         setLoadingSettings(false);
         return;
       }
+      
       const { data: urlData } = supabase.storage.from("logos").getPublicUrl(fileName);
       imageUrl = urlData.publicUrl;
     }
@@ -90,9 +93,9 @@ export default function SuperAdminPage() {
       hero_image_url: imageUrl
     }).eq("id", 1);
 
-    if (error) setSettingsMessage("حدث خطأ: " + error.message);
+    if (error) setSettingsMessage("حدث خطأ في الحفظ: " + error.message);
     else {
-      setSettingsMessage("✅ تم تحديث الواجهة التعريفية بنجاح!");
+      setSettingsMessage("✅ تم الحفظ بنجاح!");
       setCurrentHeroImage(imageUrl);
       setHeroImageFile(null);
     }
@@ -101,44 +104,30 @@ export default function SuperAdminPage() {
 
   const handleEditClick = (store: any) => {
     setEditingStore(store);
-    setName(store.name);
-    setSlug(store.slug);
-    setOwnerEmail(store.owner_email || "");
-    setWhatsapp(store.owner_whatsapp || "");
-    setDescription(store.description || "");
-    setFacebookUrl(store.facebook_url || "");
-    setTelegramUrl(store.telegram_url || "");
-    setWaChannelUrl(store.whatsapp_channel_url || "");
-    setPrimaryColor(store.primary_color || "#00d2ff");
-    setSecondaryColor(store.secondary_color || "#00ff88");
-    setBackgroundColor(store.background_color || "#000000"); // استرجاع لون الخلفية
-    setLogoFile(null);
-    setMessage("");
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setName(store.name); setSlug(store.slug); setOwnerEmail(store.owner_email || "");
+    setWhatsapp(store.owner_whatsapp || ""); setDescription(store.description || "");
+    setFacebookUrl(store.facebook_url || ""); setTelegramUrl(store.telegram_url || "");
+    setWaChannelUrl(store.whatsapp_channel_url || ""); setPrimaryColor(store.primary_color || "#00d2ff");
+    setSecondaryColor(store.secondary_color || "#00ff88"); setBackgroundColor(store.background_color || "#000000");
+    setLogoFile(null); setMessage(""); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleCancelEdit = () => {
-    setEditingStore(null);
-    setName(""); setSlug(""); setOwnerEmail(""); setWhatsapp(""); setDescription("");
+    setEditingStore(null); setName(""); setSlug(""); setOwnerEmail(""); setWhatsapp(""); setDescription("");
     setFacebookUrl(""); setTelegramUrl(""); setWaChannelUrl(""); setLogoFile(null);
     setPrimaryColor("#00d2ff"); setSecondaryColor("#00ff88"); setBackgroundColor("#000000"); setMessage("");
   };
 
   const handleSaveStore = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoadingForm(true);
-    setMessage("");
+    e.preventDefault(); setLoadingForm(true); setMessage("");
     const cleanSlug = slug.trim().toLowerCase().replace(/\s+/g, '-');
     let logoUrl = editingStore ? editingStore.logo_url : "";
     
     if (logoFile) {
-      const fileName = `logo-${Date.now()}-${logoFile.name}`;
+      const fileExt = logoFile.name.split('.').pop();
+      const fileName = `logo-${Date.now()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage.from("logos").upload(fileName, logoFile);
-      if (uploadError) {
-        setMessage("خطأ في رفع الشعار: " + uploadError.message);
-        setLoadingForm(false);
-        return;
-      }
+      if (uploadError) { setMessage("خطأ في رفع الشعار: " + uploadError.message); setLoadingForm(false); return; }
       const { data: urlData } = supabase.storage.from("logos").getPublicUrl(fileName);
       logoUrl = urlData.publicUrl;
     }
@@ -150,37 +139,18 @@ export default function SuperAdminPage() {
     };
 
     let error;
-    if (editingStore) {
-      const { error: updateError } = await supabase.from("stores").update(storeData).eq("id", editingStore.id);
-      error = updateError;
-    } else {
-      const { error: insertError } = await supabase.from("stores").insert(storeData);
-      error = insertError;
-    }
+    if (editingStore) { const { error: uErr } = await supabase.from("stores").update(storeData).eq("id", editingStore.id); error = uErr; }
+    else { const { error: iErr } = await supabase.from("stores").insert(storeData); error = iErr; }
 
     if (error) setMessage("حدث خطأ: " + error.message);
-    else {
-      setMessage(editingStore ? "✅ تم تعديل بيانات المتجر بنجاح!" : "✅ تم إنشاء المتجر بنجاح!");
-      handleCancelEdit();
-      fetchStores();
-    }
+    else { setMessage(editingStore ? "✅ تم تعديل المتجر بنجاح!" : "✅ تم إنشاء المتجر بنجاح!"); handleCancelEdit(); fetchStores(); }
     setLoadingForm(false);
   };
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    window.location.replace("/login");
-  };
+  const handleLogout = async () => { await supabase.auth.signOut(); window.location.replace("/login"); };
 
   if (status === "loading") return <div className="min-h-screen bg-black text-yellow-500 flex items-center justify-center">جاري التحقق...</div>;
-  
-  if (status === "unauthorized") return (
-    <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-4 text-center">
-      <h1 className="text-2xl text-red-500 mb-4">⛔ غير مصرح لك بالدخول</h1>
-      <p className="bg-zinc-800 p-2 rounded text-yellow-400 font-mono mb-4 text-lg" dir="ltr">{currentEmail}</p>
-      <button onClick={handleLogout} className="bg-red-600 text-white px-6 py-2 rounded-lg">تسجيل خروج</button>
-    </div>
-  );
+  if (status === "unauthorized") return <div className="min-h-screen bg-black text-white flex items-center justify-center p-4">⛔ غير مصرح لك بالدخول</div>;
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8 flex flex-col" dir="rtl">
@@ -191,23 +161,39 @@ export default function SuperAdminPage() {
           <p className="text-gray-400 text-sm mt-1" dir="ltr">{currentEmail}</p>
         </div>
 
+        {/* قسم تعديل الواجهة التعريفية */}
         <div className="bg-zinc-900 p-6 rounded-xl border border-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.2)]">
-          <h2 className="text-xl mb-4 font-bold text-yellow-500">🎨 تعديل الواجهة التعريفية (Landing Page)</h2>
-          {settingsMessage && <div className={`p-3 mb-4 rounded text-sm ${settingsMessage.includes("✅") ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-400"}`}>{settingsMessage}</div>}
+          <h2 className="text-xl mb-4 font-bold text-yellow-500">🎨 تعديل الواجهة التعريفية</h2>
+          
+          {settingsMessage && (
+            <div className={`p-3 mb-4 rounded text-sm break-all ${settingsMessage.includes("✅") ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-400"}`}>
+              {settingsMessage}
+            </div>
+          )}
           
           <form onSubmit={handleSaveSettings} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-gray-400 mb-1">العنوان الرئيسي (Hero Title)</label>
+                <label className="block text-sm text-gray-400 mb-1">العنوان الرئيسي</label>
                 <input type="text" value={heroTitle} onChange={(e) => setHeroTitle(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">صورة الواجهة (اتركها فارغة للإبقاء على الحالية)</label>
+                <label className="block text-sm text-gray-400 mb-1">صورة الواجهة (من الاستديو)</label>
                 <input type="file" accept="image/*" onChange={(e) => setHeroImageFile(e.target.files?.[0] || null)} className="w-full text-sm file:bg-yellow-500 file:text-black file:rounded-full file:px-4 file:py-2 file:border-0 mt-1" />
               </div>
             </div>
+            
+            <div className="mt-4 p-4 border border-zinc-700 rounded-lg bg-zinc-800 flex flex-col items-center">
+              <p className="text-sm text-gray-400 mb-2">الصورة الحالية في قاعدة البيانات:</p>
+              {currentHeroImage ? (
+                <img src={currentHeroImage} alt="Hero Preview" className="h-32 object-contain rounded border border-zinc-600" />
+              ) : (
+                <p className="text-red-400 font-bold">لا توجد صورة محفوظة</p>
+              )}
+            </div>
+
             <div>
-              <label className="block text-sm text-gray-400 mb-1">الوصف الفرعي (Subtitle)</label>
+              <label className="block text-sm text-gray-400 mb-1">الوصف الفرعي</label>
               <textarea value={heroSubtitle} onChange={(e) => setHeroSubtitle(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white h-20"></textarea>
             </div>
             <button disabled={loadingSettings} type="submit" className="w-full bg-yellow-500 text-black font-bold text-lg p-3 rounded-lg hover:bg-yellow-400 transition">
@@ -216,14 +202,13 @@ export default function SuperAdminPage() {
           </form>
         </div>
 
+        {/* قسم إدارة المتاجر */}
         <div className={`p-6 rounded-xl border ${editingStore ? "border-[#00d2ff] bg-[#00d2ff]/5" : "border-zinc-800 bg-zinc-900"}`}>
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-bold text-[#00d2ff]">
-              {editingStore ? `تعديل متجر: ${editingStore.name}` : "إضافة متجر جديد (عميل جديد)"}
+              {editingStore ? `تعديل متجر: ${editingStore.name}` : "إضافة متجر جديد"}
             </h2>
-            {editingStore && (
-              <button onClick={handleCancelEdit} className="text-red-400 text-sm hover:underline">إلغاء التعديل</button>
-            )}
+            {editingStore && <button onClick={handleCancelEdit} className="text-red-400 text-sm hover:underline">إلغاء</button>}
           </div>
           
           {message && <div className={`p-3 mb-4 rounded text-sm ${message.includes("✅") ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-400"}`}>{message}</div>}
@@ -268,6 +253,7 @@ export default function SuperAdminPage() {
           </form>
         </div>
 
+        {/* قائمة المتاجر */}
         <div className="bg-zinc-900 p-6 rounded-xl border border-zinc-800">
           <h2 className="text-xl mb-4 font-bold text-[#00ff88]">المتاجر الحالية ({stores.length})</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
