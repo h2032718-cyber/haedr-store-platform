@@ -7,10 +7,8 @@ export default function SuperAdminPage() {
   const [currentEmail, setCurrentEmail] = useState("");
   const [stores, setStores] = useState<any[]>([]);
 
-  // حالة التعديل
+  // حالات تعديل المتاجر
   const [editingStore, setEditingStore] = useState<any>(null);
-
-  // بيانات المتجر
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
@@ -19,31 +17,45 @@ export default function SuperAdminPage() {
   const [facebookUrl, setFacebookUrl] = useState("");
   const [telegramUrl, setTelegramUrl] = useState("");
   const [waChannelUrl, setWaChannelUrl] = useState("");
-  
-  // التخصيص البصري
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [primaryColor, setPrimaryColor] = useState("#00d2ff");
   const [secondaryColor, setSecondaryColor] = useState("#00ff88");
-
+  const [backgroundColor, setBackgroundColor] = useState("#000000"); // اللون الجديد
   const [message, setMessage] = useState("");
   const [loadingForm, setLoadingForm] = useState(false);
+
+  // حالات الواجهة التعريفية
+  const [heroTitle, setHeroTitle] = useState("");
+  const [heroSubtitle, setHeroSubtitle] = useState("");
+  const [heroImageFile, setHeroImageFile] = useState<File | null>(null);
+  const [currentHeroImage, setCurrentHeroImage] = useState("");
+  const [settingsMessage, setSettingsMessage] = useState("");
+  const [loadingSettings, setLoadingSettings] = useState(false);
 
   const fetchStores = async () => {
     const { data } = await supabase.from("stores").select("*").order("created_at", { ascending: false });
     if (data) setStores(data);
   };
 
+  const fetchSettings = async () => {
+    const { data } = await supabase.from("site_settings").select("*").eq("id", 1).single();
+    if (data) {
+      setHeroTitle(data.hero_title || "");
+      setHeroSubtitle(data.hero_subtitle || "");
+      setCurrentHeroImage(data.hero_image_url || "");
+    }
+  };
+
   useEffect(() => {
     const checkAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      
       if (session && session.user.email) {
         setCurrentEmail(session.user.email);
         const email = session.user.email.toLowerCase();
-        
         if (email.includes("haedr") && email.includes("992")) {
           setStatus("authorized");
           fetchStores();
+          fetchSettings();
         } else {
           setStatus("unauthorized");
         }
@@ -54,7 +66,39 @@ export default function SuperAdminPage() {
     checkAuth();
   }, []);
 
-  // تجهيز النموذج للتعديل
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoadingSettings(true);
+    setSettingsMessage("");
+    let imageUrl = currentHeroImage;
+
+    if (heroImageFile) {
+      const fileName = `hero-${Date.now()}-${heroImageFile.name}`;
+      const { error: uploadError } = await supabase.storage.from("logos").upload(fileName, heroImageFile);
+      if (uploadError) {
+        setSettingsMessage("خطأ في رفع الصورة: " + uploadError.message);
+        setLoadingSettings(false);
+        return;
+      }
+      const { data: urlData } = supabase.storage.from("logos").getPublicUrl(fileName);
+      imageUrl = urlData.publicUrl;
+    }
+
+    const { error } = await supabase.from("site_settings").update({
+      hero_title: heroTitle,
+      hero_subtitle: heroSubtitle,
+      hero_image_url: imageUrl
+    }).eq("id", 1);
+
+    if (error) setSettingsMessage("حدث خطأ: " + error.message);
+    else {
+      setSettingsMessage("✅ تم تحديث الواجهة التعريفية بنجاح!");
+      setCurrentHeroImage(imageUrl);
+      setHeroImageFile(null);
+    }
+    setLoadingSettings(false);
+  };
+
   const handleEditClick = (store: any) => {
     setEditingStore(store);
     setName(store.name);
@@ -67,7 +111,8 @@ export default function SuperAdminPage() {
     setWaChannelUrl(store.whatsapp_channel_url || "");
     setPrimaryColor(store.primary_color || "#00d2ff");
     setSecondaryColor(store.secondary_color || "#00ff88");
-    setLogoFile(null); // لا يمكن تعبئة حقل الملف مسبقاً
+    setBackgroundColor(store.background_color || "#000000"); // استرجاع لون الخلفية
+    setLogoFile(null);
     setMessage("");
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -76,18 +121,15 @@ export default function SuperAdminPage() {
     setEditingStore(null);
     setName(""); setSlug(""); setOwnerEmail(""); setWhatsapp(""); setDescription("");
     setFacebookUrl(""); setTelegramUrl(""); setWaChannelUrl(""); setLogoFile(null);
-    setPrimaryColor("#00d2ff"); setSecondaryColor("#00ff88"); setMessage("");
+    setPrimaryColor("#00d2ff"); setSecondaryColor("#00ff88"); setBackgroundColor("#000000"); setMessage("");
   };
 
   const handleSaveStore = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoadingForm(true);
     setMessage("");
-    
     const cleanSlug = slug.trim().toLowerCase().replace(/\s+/g, '-');
-
-    // رفع الشعار إذا تم اختيار ملف جديد
-    let logoUrl = editingStore ? editingStore.logo_url : ""; // الاحتفاظ بالشعار القديم افتراضياً
+    let logoUrl = editingStore ? editingStore.logo_url : "";
     
     if (logoFile) {
       const fileName = `logo-${Date.now()}-${logoFile.name}`;
@@ -102,36 +144,25 @@ export default function SuperAdminPage() {
     }
 
     const storeData = {
-      name, 
-      slug: cleanSlug, 
-      owner_email: ownerEmail, 
-      owner_whatsapp: whatsapp, 
-      description,
-      facebook_url: facebookUrl || null,
-      telegram_url: telegramUrl || null,
-      whatsapp_channel_url: waChannelUrl || null,
-      logo_url: logoUrl || null,
-      primary_color: primaryColor,
-      secondary_color: secondaryColor
+      name, slug: cleanSlug, owner_email: ownerEmail, owner_whatsapp: whatsapp, description,
+      facebook_url: facebookUrl || null, telegram_url: telegramUrl || null, whatsapp_channel_url: waChannelUrl || null,
+      logo_url: logoUrl || null, primary_color: primaryColor, secondary_color: secondaryColor, background_color: backgroundColor
     };
 
     let error;
     if (editingStore) {
-      // تحديث متجر موجود
       const { error: updateError } = await supabase.from("stores").update(storeData).eq("id", editingStore.id);
       error = updateError;
     } else {
-      // إضافة متجر جديد
       const { error: insertError } = await supabase.from("stores").insert(storeData);
       error = insertError;
     }
 
-    if (error) {
-      setMessage("حدث خطأ: " + error.message);
-    } else {
+    if (error) setMessage("حدث خطأ: " + error.message);
+    else {
       setMessage(editingStore ? "✅ تم تعديل بيانات المتجر بنجاح!" : "✅ تم إنشاء المتجر بنجاح!");
-      handleCancelEdit(); // تفريغ النموذج
-      fetchStores(); // تحديث القائمة
+      handleCancelEdit();
+      fetchStores();
     }
     setLoadingForm(false);
   };
@@ -155,14 +186,37 @@ export default function SuperAdminPage() {
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8 flex flex-col" dir="rtl">
       <div className="max-w-5xl mx-auto w-full flex-grow space-y-8">
         
-        {/* الشريط العلوي بدون زر خروج */}
         <div className="border-b border-zinc-800 pb-4">
           <h1 className="text-3xl font-bold text-yellow-500">👑 لوحة المدير العام</h1>
           <p className="text-gray-400 text-sm mt-1" dir="ltr">{currentEmail}</p>
         </div>
 
-        {/* القسم الأول: إضافة / تعديل متجر */}
-        <div className={`p-6 rounded-xl border ${editingStore ? "border-yellow-500 bg-yellow-900/10" : "border-zinc-800 bg-zinc-900"}`}>
+        <div className="bg-zinc-900 p-6 rounded-xl border border-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.2)]">
+          <h2 className="text-xl mb-4 font-bold text-yellow-500">🎨 تعديل الواجهة التعريفية (Landing Page)</h2>
+          {settingsMessage && <div className={`p-3 mb-4 rounded text-sm ${settingsMessage.includes("✅") ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-400"}`}>{settingsMessage}</div>}
+          
+          <form onSubmit={handleSaveSettings} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">العنوان الرئيسي (Hero Title)</label>
+                <input type="text" value={heroTitle} onChange={(e) => setHeroTitle(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">صورة الواجهة (اتركها فارغة للإبقاء على الحالية)</label>
+                <input type="file" accept="image/*" onChange={(e) => setHeroImageFile(e.target.files?.[0] || null)} className="w-full text-sm file:bg-yellow-500 file:text-black file:rounded-full file:px-4 file:py-2 file:border-0 mt-1" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm text-gray-400 mb-1">الوصف الفرعي (Subtitle)</label>
+              <textarea value={heroSubtitle} onChange={(e) => setHeroSubtitle(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white h-20"></textarea>
+            </div>
+            <button disabled={loadingSettings} type="submit" className="w-full bg-yellow-500 text-black font-bold text-lg p-3 rounded-lg hover:bg-yellow-400 transition">
+              {loadingSettings ? "جاري الحفظ..." : "حفظ إعدادات الواجهة"}
+            </button>
+          </form>
+        </div>
+
+        <div className={`p-6 rounded-xl border ${editingStore ? "border-[#00d2ff] bg-[#00d2ff]/5" : "border-zinc-800 bg-zinc-900"}`}>
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-bold text-[#00d2ff]">
               {editingStore ? `تعديل متجر: ${editingStore.name}` : "إضافة متجر جديد (عميل جديد)"}
@@ -174,74 +228,46 @@ export default function SuperAdminPage() {
           
           {message && <div className={`p-3 mb-4 rounded text-sm ${message.includes("✅") ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-400"}`}>{message}</div>}
           
-          <form onSubmit={handleSaveStore} className="space-y-6">
+          <form onSubmit={handleSaveStore} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <input required type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" placeholder="اسم المتجر" />
+              <input required type="text" value={slug} onChange={(e) => setSlug(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" placeholder="رابط المتجر (بالإنجليزية)" dir="ltr" />
+              <input required type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" placeholder="إيميل التاجر" dir="ltr" />
+              <input required type="text" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" placeholder="رقم واتساب التاجر" dir="ltr" />
+            </div>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white h-20" placeholder="وصف المتجر..."></textarea>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <input type="url" value={facebookUrl} onChange={(e) => setFacebookUrl(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white text-sm" placeholder="رابط فيسبوك" dir="ltr" />
+              <input type="url" value={telegramUrl} onChange={(e) => setTelegramUrl(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white text-sm" placeholder="رابط تلغرام" dir="ltr" />
+              <input type="url" value={waChannelUrl} onChange={(e) => setWaChannelUrl(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white text-sm" placeholder="رابط قناة واتساب" dir="ltr" />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center border-t border-zinc-800 pt-4">
               <div>
-                <label className="block text-sm text-gray-400 mb-1">اسم المتجر</label>
-                <input required type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white focus:border-[#00d2ff]" />
+                <label className="block text-sm text-gray-400 mb-1">الشعار {editingStore && "(اتركه فارغاً)"}</label>
+                <input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files?.[0] || null)} className="w-full text-sm file:bg-[#00d2ff] file:text-black file:rounded-full file:px-4 file:py-1 file:border-0" />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">رابط المتجر (بالإنجليزية)</label>
-                <input required type="text" value={slug} onChange={(e) => setSlug(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white focus:border-[#00d2ff]" dir="ltr" />
+                <label className="block text-sm text-gray-400 mb-1">اللون الأساسي</label>
+                <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="w-full h-10 rounded cursor-pointer bg-transparent border-0" />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">إيميل صاحب المتجر</label>
-                <input required type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white focus:border-[#00d2ff]" dir="ltr" />
+                <label className="block text-sm text-gray-400 mb-1">اللون الثانوي</label>
+                <input type="color" value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} className="w-full h-10 rounded cursor-pointer bg-transparent border-0" />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">رقم واتساب صاحب المتجر</label>
-                <input required type="text" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white focus:border-[#00d2ff]" dir="ltr" />
+                <label className="block text-sm text-gray-400 mb-1">لون الخلفية</label>
+                <input type="color" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)} className="w-full h-10 rounded cursor-pointer bg-transparent border-0" />
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm text-gray-400 mb-1">وصف قصير للمتجر</label>
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white focus:border-[#00d2ff] h-20"></textarea>
-            </div>
-
-            <div className="border-t border-zinc-800 pt-4">
-              <h3 className="text-md font-bold text-[#00ff88] mb-4">روابط التواصل (اختياري)</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <input type="url" value={facebookUrl} onChange={(e) => setFacebookUrl(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white text-sm" placeholder="رابط فيسبوك" dir="ltr" />
-                <input type="url" value={telegramUrl} onChange={(e) => setTelegramUrl(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white text-sm" placeholder="رابط تلغرام" dir="ltr" />
-                <input type="url" value={waChannelUrl} onChange={(e) => setWaChannelUrl(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white text-sm" placeholder="رابط قناة واتساب" dir="ltr" />
-              </div>
-            </div>
-
-            <div className="border-t border-zinc-800 pt-4">
-              <h3 className="text-md font-bold text-yellow-500 mb-4">الهوية البصرية للمتجر</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">شعار المتجر {editingStore && "(اتركه فارغاً للإبقاء على الحالي)"}</label>
-                  <input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files?.[0] || null)} className="w-full text-sm file:bg-yellow-500 file:text-black file:rounded-full file:px-4 file:py-1 file:border-0" />
-                  {editingStore && editingStore.logo_url && (
-                    <img src={editingStore.logo_url} alt="logo" className="w-12 h-12 rounded-full object-cover mt-2 border-2" style={{ borderColor: primaryColor }} />
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">اللون الأساسي (للأزرار)</label>
-                  <div className="flex items-center gap-2">
-                    <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="w-12 h-12 rounded cursor-pointer bg-transparent border-0" />
-                    <span className="text-sm font-mono text-gray-400" dir="ltr">{primaryColor}</span>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">اللون الثانوي</label>
-                  <div className="flex items-center gap-2">
-                    <input type="color" value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} className="w-12 h-12 rounded cursor-pointer bg-transparent border-0" />
-                    <span className="text-sm font-mono text-gray-400" dir="ltr">{secondaryColor}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <button disabled={loadingForm} type="submit" className={`w-full font-bold text-lg p-3 rounded-lg transition ${editingStore ? "bg-[#00d2ff] hover:bg-cyan-400 text-black" : "bg-yellow-500 hover:bg-yellow-400 text-black"}`}>
+            <button disabled={loadingForm} type="submit" className="w-full bg-[#00d2ff] text-black font-bold text-lg p-3 rounded-lg hover:bg-cyan-400 transition">
               {loadingForm ? "جاري الحفظ..." : editingStore ? "حفظ التعديلات" : "إنشاء المتجر"}
             </button>
           </form>
         </div>
 
-        {/* القسم الثاني: قائمة المتاجر */}
         <div className="bg-zinc-900 p-6 rounded-xl border border-zinc-800">
           <h2 className="text-xl mb-4 font-bold text-[#00ff88]">المتاجر الحالية ({stores.length})</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -269,13 +295,11 @@ export default function SuperAdminPage() {
 
       </div>
 
-      {/* زر تسجيل الخروج في الأسفل */}
       <div className="max-w-5xl mx-auto w-full mt-12 mb-8 flex justify-center">
         <button onClick={handleLogout} className="bg-red-900/30 border border-red-900/50 text-red-400 px-12 py-3 rounded-xl hover:bg-red-500 hover:text-white transition font-bold w-full md:w-1/2 shadow-lg">
           تسجيل الخروج بأمان
         </button>
       </div>
-
     </div>
   );
 }

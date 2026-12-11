@@ -24,12 +24,14 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
 
   const primaryColor = store.primary_color || "#00d2ff";
   const secondaryColor = store.secondary_color || "#00ff88";
+  const backgroundColor = store.background_color || "#000000"; // جلب لون الخلفية
 
   return (
-    <div className="min-h-screen bg-black text-white font-sans pb-20" dir="rtl">
-      <header className="p-8 text-center bg-gradient-to-b from-zinc-900 to-black border-b border-zinc-800">
+    // استخدام لون الخلفية الديناميكي هنا
+    <div className="min-h-screen text-white font-sans pb-20" dir="rtl" style={{ backgroundColor: backgroundColor }}>
+      <header className="p-8 text-center bg-gradient-to-b from-zinc-900/80 to-transparent border-b border-zinc-800/50">
         {store.logo_url && (
-          <img src={store.logo_url} alt={store.name} className="w-24 h-24 mx-auto rounded-full mb-4 object-cover border-4 shadow-lg" style={{ borderColor: primaryColor }} />
+          <img src={store.logo_url} alt={store.name} className="w-24 h-24 mx-auto rounded-full mb-4 object-cover border-4 shadow-lg bg-white" style={{ borderColor: primaryColor }} />
         )}
         <h1 className="text-4xl font-bold mb-2" style={{ color: primaryColor }}>{store.name}</h1>
         <p className="text-gray-400">{store.description}</p>
@@ -37,9 +39,9 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
 
         {(store.facebook_url || store.telegram_url || store.whatsapp_channel_url) && (
           <div className="flex justify-center flex-wrap gap-3 mt-6">
-            {store.facebook_url && <a href={store.facebook_url} target="_blank" className="bg-zinc-800 hover:bg-[#1877F2] text-white px-4 py-2 rounded-lg text-sm transition border border-zinc-700">📘 فيسبوك</a>}
-            {store.telegram_url && <a href={store.telegram_url} target="_blank" className="bg-zinc-800 hover:bg-[#0088cc] text-white px-4 py-2 rounded-lg text-sm transition border border-zinc-700">✈️ تلغرام</a>}
-            {store.whatsapp_channel_url && <a href={store.whatsapp_channel_url} target="_blank" className="bg-zinc-800 hover:bg-[#25D366] text-white px-4 py-2 rounded-lg text-sm transition border border-zinc-700">📢 قناة واتساب</a>}
+            {store.facebook_url && <a href={store.facebook_url} target="_blank" className="bg-zinc-800/80 hover:bg-[#1877F2] text-white px-4 py-2 rounded-lg text-sm transition border border-zinc-700">📘 فيسبوك</a>}
+            {store.telegram_url && <a href={store.telegram_url} target="_blank" className="bg-zinc-800/80 hover:bg-[#0088cc] text-white px-4 py-2 rounded-lg text-sm transition border border-zinc-700">✈️ تلغرام</a>}
+            {store.whatsapp_channel_url && <a href={store.whatsapp_channel_url} target="_blank" className="bg-zinc-800/80 hover:bg-[#25D366] text-white px-4 py-2 rounded-lg text-sm transition border border-zinc-700">📢 قناة واتساب</a>}
           </div>
         )}
       </header>
