@@ -75,7 +75,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         )}
       </main>
       
-      <ChatWidget whatsapp={store.owner_whatsapp} />
+      <ChatWidget whatsapp={store.owner_whatsapp} storeId={store.id} />
     </div>
   );
 }
