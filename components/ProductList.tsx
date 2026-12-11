@@ -3,10 +3,10 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
-export default function ProductList({ 
-  products, categories, whatsapp, primaryColor, secondaryColor, storeSlug, storeId 
-}: { 
-  products: any[], categories: any[], whatsapp: string, primaryColor: string, secondaryColor: string, storeSlug: string, storeId: string 
+export default function ProductList({
+  products, categories, whatsapp, primaryColor, secondaryColor, storeSlug, storeId
+}: {
+  products: any[]; categories: any[]; whatsapp: string; primaryColor: string; secondaryColor: string; storeSlug: string; storeId: string;
 }) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [activeCategory, setActiveCategory] = useState<string>("all");
@@ -22,40 +22,57 @@ export default function ProductList({
     setVisitorId(vId);
 
     const fetchWishlists = async () => {
-      const { data, error } = await supabase.from("wishlists").select("product_id").eq("visitor_id", vId);
+      // إضافة store_id لضمان جلب إعجابات هذا المتجر فقط
+      const { data, error } = await supabase
+        .from("wishlists")
+        .select("product_id")
+        .eq("visitor_id", vId)
+        .eq("store_id", storeId);
+        
       if (!error && data) {
         setWishlistedIds(data.map(w => w.product_id));
       }
     };
     fetchWishlists();
-  }, []);
+  }, [storeId]);
 
   const handleWishlist = async (e: React.MouseEvent, productId: string) => {
     e.preventDefault();
+    if (!visitorId) return;
+
     const isWishlisted = wishlistedIds.includes(productId);
 
-    // تحديث الواجهة فوراً
+    // 1. تحديث الواجهة فوراً (Optimistic UI)
     if (isWishlisted) {
       setWishlistedIds(prev => prev.filter(id => id !== productId));
     } else {
       setWishlistedIds(prev => [...prev, productId]);
     }
 
-    // الحفظ في قاعدة البيانات
+    // 2. التحديث في قاعدة البيانات
     if (isWishlisted) {
-      const { error } = await supabase.from("wishlists").delete().eq("product_id", productId).eq("visitor_id", visitorId);
-      if (error) alert("خطأ في إزالة الإعجاب: " + error.message);
-    } else {
-      // التعديل الجديد موجود هنا:
-      const { error } = await supabase.from("wishlists").insert({ 
-        store_id: storeId, 
-        product_id: productId, 
-        visitor_id: visitorId 
-      }).select().maybeSingle(); 
-      
+      const { error } = await supabase
+        .from("wishlists")
+        .delete()
+        .eq("product_id", productId)
+        .eq("visitor_id", visitorId);
+        
       if (error) {
-        alert("خطأ في الحفظ: " + error.message);
-        setWishlistedIds(prev => prev.filter(id => id !== productId)); // إرجاع الزر للحالة السابقة
+        alert("خطأ في الإزالة: " + error.message);
+        // تراجع عن الحذف في حال فشل الشبكة
+        setWishlistedIds(prev => [...prev, productId]); 
+      }
+    } else {
+      const { error } = await supabase.from("wishlists").insert({
+        store_id: storeId,
+        product_id: productId,
+        visitor_id: visitorId // ✅ تم تصحيح الحرف الكبير إلى صغير
+      });
+
+      if (error) {
+        alert("خطأ في الإضافة: " + error.message);
+        // تراجع عن الإضافة في حال فشل الشبكة
+        setWishlistedIds(prev => prev.filter(id => id !== productId)); 
       }
     }
   };
@@ -87,11 +104,11 @@ export default function ProductList({
       </div>
 
       {filteredProducts.length === 0 ? (
-        <div className="text-center text-gray-500 py-10 bg-zinc-900/50 rounded-xl border border-zinc-800">لا توجد منتجات في هذا القسم حالياً.</div>
+        <div className="text-center text-gray-500 py-10 bg-zinc-900/50 rounded-xl border border-zinc-800">لا توجد منتجات حالياً.</div>
       ) : (
         <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "flex flex-col gap-4"}>
           {filteredProducts.map((product) => {
-            const waMessage = encodeURIComponent(`مرحباً، أود الاستفسار عن المنتج: ${product.name}`);
+            const waMessage = encodeURIComponent(`مرحباً، أريد الاستفسار عن: ${product.name}`);
             const waLink = `https://wa.me/${whatsapp}?text=${waMessage}`;
             const productLink = `/store/${storeSlug}/product/${product.id}`;
             const isWishlisted = wishlistedIds.includes(product.id);
