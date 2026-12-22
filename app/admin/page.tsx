@@ -83,11 +83,11 @@ export default function AdminPage() {
 
   useEffect(() => {
     const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { window.location.replace("/login"); return; }
-      setUser(session.user);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { window.location.replace("/login"); return; }
+      setUser(user);
 
-      const { data: storeData } = await supabase.from("stores").select("*").eq("owner_email", session.user.email).maybeSingle();
+      const { data: storeData } = await supabase.from("stores").select("*").eq("owner_email", user.email).maybeSingle();
       if (storeData) {
         setStore(storeData);
         setStoreName(storeData.name || "");

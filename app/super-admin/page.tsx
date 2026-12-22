@@ -48,10 +48,10 @@ export default function SuperAdminPage() {
 
   useEffect(() => {
     const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session && session.user.email) {
-        setCurrentEmail(session.user.email);
-        const email = session.user.email.toLowerCase();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user && user.email) {
+        setCurrentEmail(user.email);
+        const email = user.email.toLowerCase();
         if (email === "haedrsoleman992@gmail.com") {
           setStatus("authorized");
           fetchStores();
