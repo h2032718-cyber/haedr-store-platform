@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import { LogIn, ShieldCheck, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
@@ -13,44 +15,100 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
 
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
 
     if (error) {
-      setError("خطأ: تأكد من البريد الإلكتروني وكلمة المرور.");
+      setError("البريد الإلكتروني أو كلمة المرور غير صحيحة");
       setLoading(false);
     } else if (data.user && data.user.email) {
       const loggedInEmail = data.user.email.toLowerCase();
-      
-      // التوجيه الذكي: إذا كان يحتوي على haedr و 992 فهو المدير العام
+
       if (loggedInEmail === "haedrsoleman992@gmail.com") {
-        window.location.replace("/super-admin"); 
+        window.location.replace("/super-admin");
       } else {
-        window.location.replace("/admin"); 
+        window.location.replace("/admin");
       }
     }
   };
 
   return (
-    <div className="min-h-screen bg-black text-white flex items-center justify-center p-4" dir="rtl">
-      <div className="bg-zinc-900 p-8 rounded-2xl shadow-xl border border-zinc-800 max-w-md w-full">
-        <h1 className="text-3xl font-bold text-[#00d2ff] text-center mb-2">بوابة الدخول</h1>
-        <p className="text-gray-400 text-center mb-8 text-sm">سجل دخولك للوصول إلى لوحة التحكم</p>
-        
-        {error && <div className="bg-red-900/50 text-red-400 p-3 rounded-lg mb-4 text-sm text-center">{error}</div>}
+    <div className="min-h-screen bg-zinc-950 text-zinc-50 flex items-center justify-center p-4 font-sans" dir="rtl">
+      <div className="w-full max-w-md">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-sky-400 transition-colors text-sm mb-6"
+        >
+          <ArrowRight className="w-4 h-4" />
+          العودة للرئيسية
+        </Link>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-sm text-gray-400 mb-1">البريد الإلكتروني</label>
-            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white focus:outline-none focus:border-[#00d2ff]" placeholder="name@example.com" />
+        <div className="bg-zinc-900 p-8 rounded-2xl shadow-xl border border-zinc-800">
+          <div className="flex flex-col items-center text-center mb-8">
+            <div className="w-14 h-14 rounded-2xl bg-sky-400/10 border border-sky-400/20 flex items-center justify-center text-sky-400 mb-4">
+              <ShieldCheck className="w-7 h-7" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight">لوحة الإدارة</h1>
+            <p className="text-zinc-400 text-sm mt-2">
+              سجّل الدخول لإدارة متجرك من لوحة التحكم
+            </p>
           </div>
-          <div>
-            <label className="block text-sm text-gray-400 mb-1">كلمة المرور</label>
-            <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white focus:outline-none focus:border-[#00d2ff]" placeholder="••••••••" />
-          </div>
-          <button disabled={loading} type="submit" className="w-full bg-[#00ff88] text-black font-bold text-lg p-3 rounded-lg hover:bg-green-400 transition mt-4">
-            {loading ? "جاري الدخول..." : "تسجيل الدخول"}
-          </button>
-        </form>
+
+          {error && (
+            <div className="bg-red-950/50 border border-red-900/50 text-red-400 p-3 rounded-lg mb-4 text-sm text-center">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-sm text-zinc-300 mb-1.5 font-medium">
+                البريد الإلكتروني
+              </label>
+              <input
+                required
+                type="email"
+                dir="ltr"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-zinc-50 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400/50 transition"
+                placeholder="name@example.com"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm text-zinc-300 mb-1.5 font-medium">
+                كلمة المرور
+              </label>
+              <input
+                required
+                type="password"
+                dir="ltr"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-zinc-50 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400/50 transition"
+                placeholder="••••••••"
+              />
+            </div>
+
+            <button
+              disabled={loading}
+              type="submit"
+              className="w-full flex items-center justify-center gap-2 bg-sky-400 text-zinc-950 font-bold text-base p-3 rounded-lg hover:bg-sky-300 transition-colors mt-6 disabled:opacity-50"
+            >
+              <LogIn className="w-5 h-5" />
+              {loading ? "جاري التحقق..." : "تسجيل الدخول"}
+            </button>
+          </form>
+        </div>
+
+        <p className="text-center text-zinc-500 text-xs mt-6">
+          منصة HAEDR Store © {new Date().getFullYear()}
+        </p>
       </div>
     </div>
   );
