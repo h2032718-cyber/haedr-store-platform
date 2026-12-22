@@ -150,7 +150,7 @@ export default function AdminPage() {
 
     let error;
     if (editingProduct) {
-      const { error: updateError } = await supabase.from("products").update(productData).eq("id", editingProduct.id);
+      const { error: updateError } = await supabase.from("products").update(productData).eq("id", editingProduct.id).eq("store_id", store.id);
       error = updateError;
     } else {
       const { error: insertError } = await supabase.from("products").insert({ ...productData, store_id: store.id });
@@ -180,7 +180,7 @@ export default function AdminPage() {
 
   const handleDeleteProduct = async (id: string) => {
     if (!confirm("هل أنت متأكد؟") || !store) return;
-    await supabase.from("products").delete().eq("id", id);
+    await supabase.from("products").delete().eq("id", id).eq("store_id", store.id);
     fetchData(store.id);
   };
 
@@ -196,7 +196,7 @@ export default function AdminPage() {
 
   const handleDeleteCategory = async (id: string) => {
     if (!confirm("هل أنت متأكد؟") || !store) return;
-    await supabase.from("categories").delete().eq("id", id);
+    await supabase.from("categories").delete().eq("id", id).eq("store_id", store.id);
     fetchData(store.id);
   };
 
@@ -212,7 +212,7 @@ export default function AdminPage() {
 
   const handleDeleteFaq = async (id: string) => {
     if (!confirm("هل أنت متأكد؟") || !store) return;
-    await supabase.from("faqs").delete().eq("id", id);
+    await supabase.from("faqs").delete().eq("id", id).eq("store_id", store.id);
     fetchData(store.id);
   };
 
