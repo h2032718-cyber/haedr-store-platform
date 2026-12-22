@@ -55,7 +55,7 @@ export default function ProductList({
         .from("wishlists")
         .delete()
         .eq("product_id", productId)
-        .eq("visitor_id", visitorId);
+        .eq("visitor_id", visitorId).eq("store_id", storeId);
         
       if (error) {
         alert("خطأ في الإزالة: " + error.message);
@@ -67,7 +67,7 @@ export default function ProductList({
         store_id: storeId,
         product_id: productId,
         visitor_id: visitorId // ✅ تم تصحيح الحرف الكبير إلى صغير
-      });
+      }).select().maybeSingle();
 
       if (error) {
         alert("خطأ في الإضافة: " + error.message);
