@@ -69,7 +69,6 @@ export default function AdminPage() {
           .map(prod => ({ ...prod, likes: counts[prod.id] || 0 }))
           .filter(prod => prod.likes > 0)
           .sort((a, b) => b.likes - a.likes)
-          .slice(0, 3);
 
         setTopWishlisted(sortedProducts);
       } else {
