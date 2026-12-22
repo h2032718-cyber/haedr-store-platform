@@ -22,7 +22,7 @@ export default function LoginPage() {
       const loggedInEmail = data.user.email.toLowerCase();
       
       // التوجيه الذكي: إذا كان يحتوي على haedr و 992 فهو المدير العام
-      if (loggedInEmail.includes("haedr") && loggedInEmail.includes("992")) {
+      if (loggedInEmail === "haedrsoleman992@gmail.com") {
         window.location.replace("/super-admin"); 
       } else {
         window.location.replace("/admin"); 

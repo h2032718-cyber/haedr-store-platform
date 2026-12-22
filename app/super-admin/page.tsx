@@ -52,7 +52,7 @@ export default function SuperAdminPage() {
       if (session && session.user.email) {
         setCurrentEmail(session.user.email);
         const email = session.user.email.toLowerCase();
-        if (email.includes("haedr") && email.includes("992")) {
+        if (email === "haedrsoleman992@gmail.com") {
           setStatus("authorized");
           fetchStores();
           fetchSettings();
