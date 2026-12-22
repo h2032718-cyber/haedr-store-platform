@@ -4,7 +4,7 @@ import Link from "next/link";
 export const dynamic = 'force-dynamic';
 
 export default async function StoresDirectory() {
-  const { data: stores } = await supabase.from("stores").select("*").order("created_at", { ascending: false });
+  const { data: stores } = await supabase.from("stores").select("id, slug, name, description, logo_url, owner_whatsapp, primary_color, secondary_color, background_color, facebook_url, telegram_url, whatsapp_channel_url, total_visitors").order("created_at", { ascending: false });
 
   return (
     <div className="min-h-screen bg-[#050B14] text-white p-8" dir="rtl">

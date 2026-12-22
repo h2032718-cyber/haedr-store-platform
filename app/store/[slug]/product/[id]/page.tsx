@@ -25,7 +25,7 @@ export default function ProductDetailsPage() {
 
     const fetchData = async () => {
       // 1. جلب المتجر
-      const { data: s } = await supabase.from("stores").select("*").eq("slug", slug).single();
+      const { data: s } = await supabase.from("stores").select("id, slug, name, description, logo_url, owner_whatsapp, primary_color, secondary_color, background_color, facebook_url, telegram_url, whatsapp_channel_url, total_visitors").eq("slug", slug).single();
       
       if (s) {
         setStore(s);
