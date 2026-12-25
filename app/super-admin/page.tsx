@@ -1,5 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
+import Link from "next/link";
+import {
+  Crown, Store, Palette, Globe, LogOut, Pencil, ExternalLink,
+  Loader2, AlertCircle, X
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 export default function SuperAdminPage() {
@@ -7,7 +12,6 @@ export default function SuperAdminPage() {
   const [currentEmail, setCurrentEmail] = useState("");
   const [stores, setStores] = useState<any[]>([]);
 
-  // حالات تعديل المتاجر
   const [editingStore, setEditingStore] = useState<any>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -18,13 +22,12 @@ export default function SuperAdminPage() {
   const [telegramUrl, setTelegramUrl] = useState("");
   const [waChannelUrl, setWaChannelUrl] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [primaryColor, setPrimaryColor] = useState("#00d2ff");
-  const [secondaryColor, setSecondaryColor] = useState("#00ff88");
-  const [backgroundColor, setBackgroundColor] = useState("#000000");
+  const [primaryColor, setPrimaryColor] = useState("#38bdf8");
+  const [secondaryColor, setSecondaryColor] = useState("#34d399");
+  const [backgroundColor, setBackgroundColor] = useState("#09090b");
   const [message, setMessage] = useState("");
   const [loadingForm, setLoadingForm] = useState(false);
 
-  // حالات الواجهة التعريفية
   const [heroTitle, setHeroTitle] = useState("");
   const [heroSubtitle, setHeroSubtitle] = useState("");
   const [heroImageFile, setHeroImageFile] = useState<File | null>(null);
@@ -33,12 +36,19 @@ export default function SuperAdminPage() {
   const [loadingSettings, setLoadingSettings] = useState(false);
 
   const fetchStores = async () => {
-    const { data } = await supabase.from("stores").select("*").order("created_at", { ascending: false });
+    const { data } = await supabase
+      .from("stores")
+      .select("*")
+      .order("created_at", { ascending: false });
     if (data) setStores(data);
   };
 
   const fetchSettings = async () => {
-    const { data } = await supabase.from("site_settings").select("*").eq("id", 1).single();
+    const { data } = await supabase
+      .from("site_settings")
+      .select("*")
+      .eq("id", 1)
+      .maybeSingle();
     if (data) {
       setHeroTitle(data.hero_title || "");
       setHeroSubtitle(data.hero_subtitle || "");
@@ -48,18 +58,23 @@ export default function SuperAdminPage() {
 
   useEffect(() => {
     const checkAuth = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user && user.email) {
-        setCurrentEmail(user.email);
-        const email = user.email.toLowerCase();
-        if (email === "haedrsoleman992@gmail.com") {
-          setStatus("authorized");
-          fetchStores();
-          fetchSettings();
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user && user.email) {
+          setCurrentEmail(user.email);
+          const email = user.email.toLowerCase();
+          if (email === "haedrsoleman992@gmail.com") {
+            setStatus("authorized");
+            await fetchStores();
+            await fetchSettings();
+          } else {
+            setStatus("unauthorized");
+          }
         } else {
-          setStatus("unauthorized");
+          window.location.replace("/login");
         }
-      } else {
+      } catch (err) {
+        console.error("Auth error:", err);
         window.location.replace("/login");
       }
     };
@@ -73,29 +88,36 @@ export default function SuperAdminPage() {
     let imageUrl = currentHeroImage;
 
     if (heroImageFile) {
-      const fileExt = heroImageFile.name.split('.').pop();
+      const fileExt = heroImageFile.name.split(".").pop();
       const fileName = `hero-${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from("logos").upload(fileName, heroImageFile);
-      
+      const { error: uploadError } = await supabase.storage
+        .from("logos")
+        .upload(fileName, heroImageFile);
+
       if (uploadError) {
         setSettingsMessage("خطأ في الرفع: " + uploadError.message);
         setLoadingSettings(false);
         return;
       }
-      
-      const { data: urlData } = supabase.storage.from("logos").getPublicUrl(fileName);
+
+      const { data: urlData } = supabase.storage
+        .from("logos")
+        .getPublicUrl(fileName);
       imageUrl = urlData.publicUrl;
     }
 
-    const { error } = await supabase.from("site_settings").update({
-      hero_title: heroTitle,
-      hero_subtitle: heroSubtitle,
-      hero_image_url: imageUrl
-    }).eq("id", 1);
+    const { error } = await supabase
+      .from("site_settings")
+      .update({
+        hero_title: heroTitle,
+        hero_subtitle: heroSubtitle,
+        hero_image_url: imageUrl,
+      })
+      .eq("id", 1);
 
-    if (error) setSettingsMessage("حدث خطأ في الحفظ: " + error.message);
+    if (error) setSettingsMessage("خطأ في الحفظ: " + error.message);
     else {
-      setSettingsMessage("✅ تم الحفظ بنجاح!");
+      setSettingsMessage("✅ تم حفظ الإعدادات بنجاح");
       setCurrentHeroImage(imageUrl);
       setHeroImageFile(null);
     }
@@ -104,187 +126,438 @@ export default function SuperAdminPage() {
 
   const handleEditClick = (store: any) => {
     setEditingStore(store);
-    setName(store.name); setSlug(store.slug); setOwnerEmail(store.owner_email || "");
-    setWhatsapp(store.owner_whatsapp || ""); setDescription(store.description || "");
-    setFacebookUrl(store.facebook_url || ""); setTelegramUrl(store.telegram_url || "");
-    setWaChannelUrl(store.whatsapp_channel_url || ""); setPrimaryColor(store.primary_color || "#00d2ff");
-    setSecondaryColor(store.secondary_color || "#00ff88"); setBackgroundColor(store.background_color || "#000000");
-    setLogoFile(null); setMessage(""); window.scrollTo({ top: 0, behavior: 'smooth' });
+    setName(store.name || "");
+    setSlug(store.slug || "");
+    setOwnerEmail(store.owner_email || "");
+    setWhatsapp(store.owner_whatsapp || "");
+    setDescription(store.description || "");
+    setFacebookUrl(store.facebook_url || "");
+    setTelegramUrl(store.telegram_url || "");
+    setWaChannelUrl(store.whatsapp_channel_url || "");
+    setPrimaryColor(store.primary_color || "#38bdf8");
+    setSecondaryColor(store.secondary_color || "#34d399");
+    setBackgroundColor(store.background_color || "#09090b");
+    setLogoFile(null);
+    setMessage("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleCancelEdit = () => {
-    setEditingStore(null); setName(""); setSlug(""); setOwnerEmail(""); setWhatsapp(""); setDescription("");
-    setFacebookUrl(""); setTelegramUrl(""); setWaChannelUrl(""); setLogoFile(null);
-    setPrimaryColor("#00d2ff"); setSecondaryColor("#00ff88"); setBackgroundColor("#000000"); setMessage("");
+    setEditingStore(null);
+    setName("");
+    setSlug("");
+    setOwnerEmail("");
+    setWhatsapp("");
+    setDescription("");
+    setFacebookUrl("");
+    setTelegramUrl("");
+    setWaChannelUrl("");
+    setLogoFile(null);
+    setPrimaryColor("#38bdf8");
+    setSecondaryColor("#34d399");
+    setBackgroundColor("#09090b");
+    setMessage("");
   };
 
   const handleSaveStore = async (e: React.FormEvent) => {
-    e.preventDefault(); setLoadingForm(true); setMessage("");
-    const cleanSlug = slug.trim().toLowerCase().replace(/\s+/g, '-');
+    e.preventDefault();
+    setLoadingForm(true);
+    setMessage("");
+
+    const cleanSlug = slug.trim().toLowerCase().replace(/\s+/g, "-");
     let logoUrl = editingStore ? editingStore.logo_url : "";
-    
+
     if (logoFile) {
-      const fileExt = logoFile.name.split('.').pop();
+      const fileExt = logoFile.name.split(".").pop();
       const fileName = `logo-${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from("logos").upload(fileName, logoFile);
-      if (uploadError) { setMessage("خطأ في رفع الشعار: " + uploadError.message); setLoadingForm(false); return; }
-      const { data: urlData } = supabase.storage.from("logos").getPublicUrl(fileName);
+      const { error: uploadError } = await supabase.storage
+        .from("logos")
+        .upload(fileName, logoFile);
+      if (uploadError) {
+        setMessage("خطأ في رفع الشعار: " + uploadError.message);
+        setLoadingForm(false);
+        return;
+      }
+      const { data: urlData } = supabase.storage
+        .from("logos")
+        .getPublicUrl(fileName);
       logoUrl = urlData.publicUrl;
     }
 
     const storeData = {
-      name, slug: cleanSlug, owner_email: ownerEmail, owner_whatsapp: whatsapp, description,
-      facebook_url: facebookUrl || null, telegram_url: telegramUrl || null, whatsapp_channel_url: waChannelUrl || null,
-      logo_url: logoUrl || null, primary_color: primaryColor, secondary_color: secondaryColor, background_color: backgroundColor
+      name,
+      slug: cleanSlug,
+      owner_email: ownerEmail.trim().toLowerCase(),
+      owner_whatsapp: whatsapp,
+      description,
+      facebook_url: facebookUrl || null,
+      telegram_url: telegramUrl || null,
+      whatsapp_channel_url: waChannelUrl || null,
+      logo_url: logoUrl || null,
+      primary_color: primaryColor,
+      secondary_color: secondaryColor,
+      background_color: backgroundColor,
     };
 
     let error;
-    if (editingStore) { const { error: uErr } = await supabase.from("stores").update(storeData).eq("id", editingStore.id); error = uErr; }
-    else { const { error: iErr } = await supabase.from("stores").insert(storeData); error = iErr; }
+    if (editingStore) {
+      const { error: uErr } = await supabase
+        .from("stores")
+        .update(storeData)
+        .eq("id", editingStore.id);
+      error = uErr;
+    } else {
+      const { error: iErr } = await supabase
+        .from("stores")
+        .insert(storeData);
+      error = iErr;
+    }
 
-    if (error) setMessage("حدث خطأ: " + error.message);
-    else { setMessage(editingStore ? "✅ تم تعديل المتجر بنجاح!" : "✅ تم إنشاء المتجر بنجاح!"); handleCancelEdit(); fetchStores(); }
+    if (error) setMessage("خطأ: " + error.message);
+    else {
+      setMessage(editingStore ? "✅ تم تحديث المتجر بنجاح" : "✅ تم إنشاء المتجر بنجاح");
+      handleCancelEdit();
+      await fetchStores();
+    }
     setLoadingForm(false);
   };
 
-  const handleLogout = async () => { await supabase.auth.signOut(); window.location.replace("/login"); };
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    window.location.replace("/login");
+  };
 
-  if (status === "loading") return <div className="min-h-screen bg-black text-yellow-500 flex items-center justify-center">جاري التحقق...</div>;
-  if (status === "unauthorized") return <div className="min-h-screen bg-black text-white flex items-center justify-center p-4">⛔ غير مصرح لك بالدخول</div>;
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col items-center justify-center gap-3 font-sans" dir="rtl">
+        <Loader2 className="w-8 h-8 text-sky-400 animate-spin" />
+        <p className="text-zinc-400 text-sm">جاري التحقق من الصلاحيات...</p>
+      </div>
+    );
+  }
+
+  if (status === "unauthorized") {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-50 flex items-center justify-center p-6 font-sans" dir="rtl">
+        <div className="bg-rose-950/30 border border-rose-900/50 p-8 rounded-2xl text-center max-w-sm w-full">
+          <AlertCircle className="w-12 h-12 text-rose-400 mx-auto mb-3" />
+          <h1 className="text-lg font-bold text-rose-400">غير مصرح لك بالدخول</h1>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8 flex flex-col" dir="rtl">
-      <div className="max-w-5xl mx-auto w-full flex-grow space-y-8">
-        
-        <div className="border-b border-zinc-800 pb-4">
-          <h1 className="text-3xl font-bold text-yellow-500">👑 لوحة المدير العام</h1>
-          <p className="text-gray-400 text-sm mt-1" dir="ltr">{currentEmail}</p>
+    <div className="min-h-screen bg-zinc-950 text-zinc-50 p-4 md:p-8 font-sans" dir="rtl">
+      <div className="max-w-5xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="border-b border-zinc-800 pb-5 flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400">
+              <Crown className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold tracking-tight">لوحة المدير العام</h1>
+              <p className="text-zinc-400 text-sm mt-0.5" dir="ltr">{currentEmail}</p>
+            </div>
+          </div>
         </div>
 
-        {/* قسم تعديل الواجهة التعريفية */}
-        <div className="bg-zinc-900 p-6 rounded-xl border border-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.2)]">
-          <h2 className="text-xl mb-4 font-bold text-yellow-500">🎨 تعديل الواجهة التعريفية</h2>
-          
+        {/* Hero Settings */}
+        <div className="bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
+          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-amber-400">
+            <Palette className="w-5 h-5" />
+            إعدادات الواجهة التعريفية
+          </h2>
+
           {settingsMessage && (
-            <div className={`p-3 mb-4 rounded text-sm break-all ${settingsMessage.includes("✅") ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-400"}`}>
+            <div
+              className={`p-3 mb-4 rounded-lg text-sm border break-words ${
+                settingsMessage.includes("✅")
+                  ? "bg-emerald-950/40 border-emerald-900/50 text-emerald-400"
+                  : "bg-rose-950/40 border-rose-900/50 text-rose-400"
+              }`}
+            >
               {settingsMessage}
             </div>
           )}
-          
+
           <form onSubmit={handleSaveSettings} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-gray-400 mb-1">العنوان الرئيسي</label>
-                <input type="text" value={heroTitle} onChange={(e) => setHeroTitle(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" />
+                <label className="block text-sm text-zinc-300 mb-1.5 font-medium">عنوان الواجهة</label>
+                <input
+                  type="text"
+                  value={heroTitle}
+                  onChange={(e) => setHeroTitle(e.target.value)}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
+                />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">صورة الواجهة (من الاستديو)</label>
-                <input type="file" accept="image/*" onChange={(e) => setHeroImageFile(e.target.files?.[0] || null)} className="w-full text-sm file:bg-yellow-500 file:text-black file:rounded-full file:px-4 file:py-2 file:border-0 mt-1" />
+                <label className="block text-sm text-zinc-300 mb-1.5 font-medium">صورة الواجهة (رفع)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setHeroImageFile(e.target.files?.[0] || null)}
+                  className="w-full text-sm text-zinc-400 file:bg-amber-400/10 file:text-amber-400 file:border file:border-amber-400/20 file:rounded-lg file:px-4 file:py-1.5 file:text-xs hover:file:bg-amber-400/20 cursor-pointer"
+                />
               </div>
             </div>
-            
-            <div className="mt-4 p-4 border border-zinc-700 rounded-lg bg-zinc-800 flex flex-col items-center">
-              <p className="text-sm text-gray-400 mb-2">الصورة الحالية في قاعدة البيانات:</p>
+
+            <div className="p-4 border border-zinc-800 rounded-xl bg-zinc-950/50 flex flex-col items-center">
+              <p className="text-xs text-zinc-400 mb-2">الصورة الحالية للواجهة:</p>
               {currentHeroImage ? (
-                <img src={currentHeroImage} alt="Hero Preview" className="h-32 object-contain rounded border border-zinc-600" />
+                <img
+                  src={currentHeroImage}
+                  alt="Hero Preview"
+                  className="h-32 object-contain rounded-lg border border-zinc-800"
+                />
               ) : (
-                <p className="text-red-400 font-bold">لا توجد صورة محفوظة</p>
+                <p className="text-xs text-rose-400">لا توجد صورة حالياً</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm text-gray-400 mb-1">الوصف الفرعي</label>
-              <textarea value={heroSubtitle} onChange={(e) => setHeroSubtitle(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white h-20"></textarea>
+              <label className="block text-sm text-zinc-300 mb-1.5 font-medium">الوصف</label>
+              <textarea
+                value={heroSubtitle}
+                onChange={(e) => setHeroSubtitle(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 h-20 text-zinc-50 focus:outline-none focus:border-sky-400"
+              />
             </div>
-            <button disabled={loadingSettings} type="submit" className="w-full bg-yellow-500 text-black font-bold text-lg p-3 rounded-lg hover:bg-yellow-400 transition">
-              {loadingSettings ? "جاري الحفظ..." : "حفظ إعدادات الواجهة"}
+
+            <button
+              disabled={loadingSettings}
+              type="submit"
+              className="w-full bg-amber-400 text-zinc-950 font-bold p-2.5 rounded-lg hover:bg-amber-300 transition-colors disabled:opacity-50"
+            >
+              {loadingSettings ? "جاري الحفظ..." : "حفظ التعديلات"}
             </button>
           </form>
         </div>
 
-        {/* قسم إدارة المتاجر */}
-        <div className={`p-6 rounded-xl border ${editingStore ? "border-[#00d2ff] bg-[#00d2ff]/5" : "border-zinc-800 bg-zinc-900"}`}>
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-[#00d2ff]">
-              {editingStore ? `تعديل متجر: ${editingStore.name}` : "إضافة متجر جديد"}
+        {/* Store Form */}
+        <div className={`p-6 rounded-2xl border transition-colors ${editingStore ? "border-sky-400/50 bg-sky-400/5" : "border-zinc-800 bg-zinc-900"}`}>
+          <div className="flex justify-between items-center mb-5">
+            <h2 className="text-lg font-semibold flex items-center gap-2 text-sky-400">
+              <Store className="w-5 h-5" />
+              {editingStore ? `تعديل المتجر: ${editingStore.name}` : "إنشاء متجر جديد"}
             </h2>
-            {editingStore && <button onClick={handleCancelEdit} className="text-red-400 text-sm hover:underline">إلغاء</button>}
+            {editingStore && (
+              <button
+                onClick={handleCancelEdit}
+                className="flex items-center gap-1 text-xs text-rose-400 hover:underline"
+              >
+                <X className="w-3.5 h-3.5" />
+                إلغاء التعديل
+              </button>
+            )}
           </div>
-          
-          {message && <div className={`p-3 mb-4 rounded text-sm ${message.includes("✅") ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-400"}`}>{message}</div>}
-          
+
+          {message && (
+            <div
+              className={`p-3 mb-4 rounded-lg text-sm border ${
+                message.includes("✅")
+                  ? "bg-emerald-950/40 border-emerald-900/50 text-emerald-400"
+                  : "bg-rose-950/40 border-rose-900/50 text-rose-400"
+              }`}
+            >
+              {message}
+            </div>
+          )}
+
           <form onSubmit={handleSaveStore} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input required type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" placeholder="اسم المتجر" />
-              <input required type="text" value={slug} onChange={(e) => setSlug(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" placeholder="رابط المتجر (بالإنجليزية)" dir="ltr" />
-              <input required type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" placeholder="إيميل التاجر" dir="ltr" />
-              <input required type="text" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white" placeholder="رقم واتساب التاجر" dir="ltr" />
+              <input
+                required
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
+                placeholder="اسم المتجر"
+              />
+              <input
+                required
+                type="text"
+                dir="ltr"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
+                placeholder="my-store-slug"
+              />
+              <input
+                required
+                type="email"
+                dir="ltr"
+                value={ownerEmail}
+                onChange={(e) => setOwnerEmail(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
+                placeholder="owner@example.com"
+              />
+              <input
+                required
+                type="text"
+                dir="ltr"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
+                placeholder="WhatsApp number"
+              />
             </div>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white h-20" placeholder="وصف المتجر..."></textarea>
-            
+
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 h-20 focus:outline-none focus:border-sky-400"
+              placeholder="وصف المتجر..."
+            />
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <input type="url" value={facebookUrl} onChange={(e) => setFacebookUrl(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white text-sm" placeholder="رابط فيسبوك" dir="ltr" />
-              <input type="url" value={telegramUrl} onChange={(e) => setTelegramUrl(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white text-sm" placeholder="رابط تلغرام" dir="ltr" />
-              <input type="url" value={waChannelUrl} onChange={(e) => setWaChannelUrl(e.target.value)} className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-white text-sm" placeholder="رابط قناة واتساب" dir="ltr" />
+              <input
+                type="url"
+                dir="ltr"
+                value={facebookUrl}
+                onChange={(e) => setFacebookUrl(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-zinc-50 focus:outline-none focus:border-sky-400"
+                placeholder="رابط فيسبوك"
+              />
+              <input
+                type="url"
+                dir="ltr"
+                value={telegramUrl}
+                onChange={(e) => setTelegramUrl(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-zinc-50 focus:outline-none focus:border-sky-400"
+                placeholder="رابط تيليغرام"
+              />
+              <input
+                type="url"
+                dir="ltr"
+                value={waChannelUrl}
+                onChange={(e) => setWaChannelUrl(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-zinc-50 focus:outline-none focus:border-sky-400"
+                placeholder="رابط قناة واتساب"
+              />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center border-t border-zinc-800 pt-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end border-t border-zinc-800 pt-4">
               <div>
-                <label className="block text-sm text-gray-400 mb-1">الشعار {editingStore && "(اتركه فارغاً)"}</label>
-                <input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files?.[0] || null)} className="w-full text-sm file:bg-[#00d2ff] file:text-black file:rounded-full file:px-4 file:py-1 file:border-0" />
+                <label className="block text-xs text-zinc-400 mb-1.5">
+                  الشعار {editingStore && "(اتركه فارغاً للإبقاء على الحالي)"}
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+                  className="w-full text-xs text-zinc-400 file:bg-sky-400/10 file:text-sky-400 file:border file:border-sky-400/20 file:rounded-lg file:px-3 file:py-1.5 hover:file:bg-sky-400/20 cursor-pointer"
+                />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">اللون الأساسي</label>
-                <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="w-full h-10 rounded cursor-pointer bg-transparent border-0" />
+                <label className="block text-xs text-zinc-400 mb-1.5">اللون الأساسي</label>
+                <input
+                  type="color"
+                  value={primaryColor}
+                  onChange={(e) => setPrimaryColor(e.target.value)}
+                  className="w-full h-10 rounded-lg cursor-pointer bg-transparent border-0"
+                />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">اللون الثانوي</label>
-                <input type="color" value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} className="w-full h-10 rounded cursor-pointer bg-transparent border-0" />
+                <label className="block text-xs text-zinc-400 mb-1.5">اللون الثانوي</label>
+                <input
+                  type="color"
+                  value={secondaryColor}
+                  onChange={(e) => setSecondaryColor(e.target.value)}
+                  className="w-full h-10 rounded-lg cursor-pointer bg-transparent border-0"
+                />
               </div>
               <div>
-                <label className="block text-sm text-gray-400 mb-1">لون الخلفية</label>
-                <input type="color" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)} className="w-full h-10 rounded cursor-pointer bg-transparent border-0" />
+                <label className="block text-xs text-zinc-400 mb-1.5">لون الخلفية</label>
+                <input
+                  type="color"
+                  value={backgroundColor}
+                  onChange={(e) => setBackgroundColor(e.target.value)}
+                  className="w-full h-10 rounded-lg cursor-pointer bg-transparent border-0"
+                />
               </div>
             </div>
 
-            <button disabled={loadingForm} type="submit" className="w-full bg-[#00d2ff] text-black font-bold text-lg p-3 rounded-lg hover:bg-cyan-400 transition">
-              {loadingForm ? "جاري الحفظ..." : editingStore ? "حفظ التعديلات" : "إنشاء المتجر"}
+            <button
+              disabled={loadingForm}
+              type="submit"
+              className="w-full bg-sky-400 text-zinc-950 font-bold text-base p-3 rounded-lg hover:bg-sky-300 transition-colors disabled:opacity-50 mt-2"
+            >
+              {loadingForm ? "جاري الحفظ..." : editingStore ? "تحديث المتجر" : "إنشاء المتجر"}
             </button>
           </form>
         </div>
 
-        {/* قائمة المتاجر */}
-        <div className="bg-zinc-900 p-6 rounded-xl border border-zinc-800">
-          <h2 className="text-xl mb-4 font-bold text-[#00ff88]">المتاجر الحالية ({stores.length})</h2>
+        {/* Stores List */}
+        <div className="bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
+          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-emerald-400">
+            <Globe className="w-5 h-5" />
+            المتاجر الحالية
+            <span className="text-xs bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono">
+              {stores.length}
+            </span>
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {stores.map((store) => (
-              <div key={store.id} className="bg-zinc-800 p-4 rounded-lg border border-zinc-700 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
+              <div
+                key={store.id}
+                className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
                   {store.logo_url ? (
-                    <img src={store.logo_url} alt="logo" className="w-12 h-12 rounded-full object-cover border-2" style={{ borderColor: store.primary_color }} />
+                    <img
+                      src={store.logo_url}
+                      alt="logo"
+                      className="w-12 h-12 rounded-full object-cover border-2 shrink-0"
+                      style={{ borderColor: store.primary_color || "#38bdf8" }}
+                    />
                   ) : (
-                    <div className="w-12 h-12 rounded-full bg-zinc-700 flex items-center justify-center text-xs">لا شعار</div>
+                    <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
+                      <Store className="w-5 h-5 text-zinc-500" />
+                    </div>
                   )}
-                  <div>
-                    <h3 className="font-bold">{store.name}</h3>
-                    <p className="text-xs text-gray-400" dir="ltr">/{store.slug}</p>
+                  <div className="min-w-0">
+                    <h3 className="font-semibold truncate">{store.name}</h3>
+                    <p className="text-xs text-zinc-400 truncate" dir="ltr">/{store.slug}</p>
                   </div>
                 </div>
-                <div className="flex gap-2 items-center">
-                  <a href={`/store/${store.slug}`} target="_blank" className="text-[#00d2ff] text-sm hover:underline px-2">زيارة</a>
-                  <button onClick={() => handleEditClick(store)} className="bg-zinc-700 text-white px-3 py-1 rounded text-sm hover:bg-yellow-500 hover:text-black transition">تعديل</button>
+                <div className="flex gap-2 items-center shrink-0">
+                  <Link
+                    href={`/store/${store.slug}`}
+                    target="_blank"
+                    className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sky-400 hover:border-sky-400/50 transition-colors"
+                    title="زيارة"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </Link>
+                  <button
+                    onClick={() => handleEditClick(store)}
+                    className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-amber-400 hover:border-amber-400/50 transition-colors"
+                    title="تعديل"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             ))}
+            {stores.length === 0 && (
+              <p className="col-span-full text-zinc-500 text-sm text-center py-6">لا توجد متاجر بعد.</p>
+            )}
           </div>
         </div>
 
-      </div>
-
-      <div className="max-w-5xl mx-auto w-full mt-12 mb-8 flex justify-center">
-        <button onClick={handleLogout} className="bg-red-900/30 border border-red-900/50 text-red-400 px-12 py-3 rounded-xl hover:bg-red-500 hover:text-white transition font-bold w-full md:w-1/2 shadow-lg">
-          تسجيل الخروج بأمان
-        </button>
+        {/* Logout */}
+        <div className="flex justify-center pb-4">
+          <button
+            onClick={handleLogout}
+            className="flex items-center justify-center gap-2 bg-rose-950/30 border border-rose-900/50 text-rose-400 px-8 py-2.5 rounded-lg hover:bg-rose-600 hover:text-white transition-colors font-bold w-full md:w-1/2"
+          >
+            <LogOut className="w-4 h-4" />
+            تسجيل الخروج
+          </button>
+        </div>
       </div>
     </div>
   );
