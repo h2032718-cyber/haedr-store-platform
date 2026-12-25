@@ -182,7 +182,7 @@ export default async function StorePage({
         )}
       </main>
 
-      <ChatWidget whatsapp={store.owner_whatsapp} storeId={store.id} />
+      <ChatWidget whatsapp={store.owner_whatsapp} storeId={store.id} primaryColor={primaryColor} />
     </div>
   );
 }
