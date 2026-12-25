@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Eye, Store, Send, Megaphone, Circle } from "lucide-react";
 import FacebookIcon from "@/components/FacebookIcon";
 import { supabase } from "@/lib/supabase";
@@ -29,10 +29,16 @@ export async function generateMetadata({
 
 export default async function StorePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string; category?: string }>;
 }) {
   const { slug } = await params;
+  const { page: pageStr, category: categoryId } = await searchParams;
+
+  const PAGE_SIZE = 10;
+  const currentPage = Math.max(1, parseInt(pageStr || "1") || 1);
 
   const { data: store } = await supabase
     .from("stores")
@@ -44,11 +50,30 @@ export default async function StorePage({
 
   if (!store) notFound();
 
-  const { data: products } = await supabase
+  let productsQuery = supabase
     .from("products")
-    .select("*")
+    .select("*", { count: "exact" })
     .eq("store_id", store.id)
     .order("created_at", { ascending: false });
+
+  if (categoryId) {
+    productsQuery = productsQuery.eq("category_id", categoryId);
+  }
+
+  const { data: products, count } = await productsQuery.range(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE - 1
+  );
+
+  const totalCount = count || 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
+  if (currentPage > totalPages) {
+    const qs = new URLSearchParams();
+    if (categoryId) qs.set("category", categoryId);
+    qs.set("page", String(totalPages));
+    redirect(`/store/${slug}?${qs.toString()}`);
+  }
 
   const { data: categories } = await supabase
     .from("categories")
@@ -68,7 +93,6 @@ export default async function StorePage({
     >
       <VisitorTracker slug={slug} />
 
-      {/* Header */}
       <header className="relative overflow-hidden">
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
@@ -97,7 +121,6 @@ export default async function StorePage({
             </p>
           )}
 
-          {/* Status badges */}
           <div className="flex justify-center items-center gap-2 flex-wrap mb-4">
             <div className="flex items-center gap-1.5 bg-zinc-900/80 px-3 py-1.5 rounded-full border border-zinc-800 text-xs">
               <Circle className="w-2.5 h-2.5 fill-emerald-400 text-emerald-400" />
@@ -112,7 +135,6 @@ export default async function StorePage({
             </div>
           </div>
 
-          {/* Social links */}
           {(store.facebook_url ||
             store.telegram_url ||
             store.whatsapp_channel_url) && (
@@ -155,7 +177,6 @@ export default async function StorePage({
         </div>
       </header>
 
-      {/* Products */}
       <main className="max-w-6xl mx-auto px-4 mt-8">
         <h2
           className="text-2xl font-bold mb-6 border-r-4 pr-3"
@@ -167,7 +188,11 @@ export default async function StorePage({
         {!products || products.length === 0 ? (
           <div className="text-center py-16 bg-zinc-900/40 border border-zinc-800 rounded-2xl">
             <Store className="w-12 h-12 text-zinc-600 mx-auto mb-3" />
-            <p className="text-zinc-400 text-sm">لا توجد منتجات معروضة حالياً.</p>
+            <p className="text-zinc-400 text-sm">
+              {categoryId
+                ? "لا توجد منتجات في هذا القسم."
+                : "لا توجد منتجات معروضة حالياً."}
+            </p>
           </div>
         ) : (
           <ProductList
@@ -178,11 +203,18 @@ export default async function StorePage({
             secondaryColor={secondaryColor}
             storeSlug={store.slug}
             storeId={store.id}
+            activeCategory={categoryId || "all"}
+            currentPage={currentPage}
+            totalPages={totalPages}
           />
         )}
       </main>
 
-      <ChatWidget whatsapp={store.owner_whatsapp} storeId={store.id} primaryColor={primaryColor} />
+      <ChatWidget
+        whatsapp={store.owner_whatsapp}
+        storeId={store.id}
+        primaryColor={primaryColor}
+      />
     </div>
   );
 }

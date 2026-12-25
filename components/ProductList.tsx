@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   LayoutGrid, List, Share2, Heart, MessageCircle, Image as ImageIcon, Package
@@ -14,6 +14,9 @@ export default function ProductList({
   secondaryColor,
   storeSlug,
   storeId,
+  activeCategory,
+  currentPage,
+  totalPages,
 }: {
   products: any[];
   categories: any[];
@@ -22,9 +25,11 @@ export default function ProductList({
   secondaryColor: string;
   storeSlug: string;
   storeId: string;
+  activeCategory: string;
+  currentPage: number;
+  totalPages: number;
 }) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [activeCategory, setActiveCategory] = useState<string>("all");
   const [visitorId, setVisitorId] = useState<string>("");
   const [wishlistedIds, setWishlistedIds] = useState<string[]>([]);
   const [actionError, setActionError] = useState<string>("");
@@ -114,11 +119,12 @@ export default function ProductList({
     window.open(whatsappUrl, "_blank");
   };
 
-  const filteredProducts = useMemo(() => {
-    return activeCategory === "all"
-      ? products
-      : products.filter((p) => p.category_id === activeCategory);
-  }, [activeCategory, products]);
+  const buildUrl = (page: number, category?: string) => {
+    const params = new URLSearchParams();
+    if (category && category !== "all") params.set("category", category);
+    params.set("page", String(page));
+    return `/store/${storeSlug}?${params.toString()}`;
+  };
 
   return (
     <div>
@@ -130,8 +136,8 @@ export default function ProductList({
 
       {categories.length > 0 && (
         <div className="flex overflow-x-auto gap-2 mb-6 pb-2 scrollbar-hide" dir="rtl">
-          <button
-            onClick={() => setActiveCategory("all")}
+          <Link
+            href={buildUrl(1)}
             className={`px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition border ${
               activeCategory === "all"
                 ? "text-zinc-950 border-transparent"
@@ -142,11 +148,11 @@ export default function ProductList({
             }}
           >
             الكل
-          </button>
+          </Link>
           {categories.map((cat) => (
-            <button
+            <Link
               key={cat.id}
-              onClick={() => setActiveCategory(cat.id)}
+              href={buildUrl(1, cat.id)}
               className={`px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition border ${
                 activeCategory === cat.id
                   ? "text-zinc-950 border-transparent"
@@ -157,7 +163,7 @@ export default function ProductList({
               }}
             >
               {cat.name}
-            </button>
+            </Link>
           ))}
         </div>
       )}
@@ -189,7 +195,7 @@ export default function ProductList({
         </button>
       </div>
 
-      {filteredProducts.length === 0 ? (
+      {products.length === 0 ? (
         <div className="text-center text-zinc-400 py-12 bg-zinc-900/40 rounded-2xl border border-zinc-800 flex flex-col items-center gap-2">
           <Package className="w-10 h-10 text-zinc-600" />
           <p>لا توجد منتجات في هذا القسم.</p>
@@ -202,7 +208,7 @@ export default function ProductList({
               : "flex flex-col gap-4"
           }
         >
-          {filteredProducts.map((product) => {
+          {products.map((product) => {
             const waMessage = encodeURIComponent(
               `مرحباً، أرغب بالاستفسار عن: ${product.name}`
             );
@@ -346,6 +352,44 @@ export default function ProductList({
               );
             }
           })}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex justify-center items-center gap-2 mt-8 flex-wrap" dir="rtl">
+          {currentPage > 1 && (
+            <Link
+              href={buildUrl(currentPage - 1, activeCategory)}
+              className="px-4 py-2 rounded-lg border bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition text-sm"
+            >
+              السابق
+            </Link>
+          )}
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+            <Link
+              key={pageNum}
+              href={buildUrl(pageNum, activeCategory)}
+              className={`min-w-[40px] px-3 py-2 rounded-lg border text-center font-bold text-sm transition ${
+                pageNum === currentPage
+                  ? "text-zinc-950 border-transparent"
+                  : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800"
+              }`}
+              style={{
+                backgroundColor: pageNum === currentPage ? primary : undefined,
+              }}
+            >
+              {pageNum}
+            </Link>
+          ))}
+          {currentPage < totalPages && (
+            <Link
+              href={buildUrl(currentPage + 1, activeCategory)}
+              className="px-4 py-2 rounded-lg border bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition text-sm"
+            >
+              التالي
+            </Link>
+          )}
         </div>
       )}
     </div>
