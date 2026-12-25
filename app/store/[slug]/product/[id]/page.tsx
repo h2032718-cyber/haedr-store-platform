@@ -1,8 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import {
+  ArrowRight, Heart, Share2, MessageCircle, ImageIcon, Loader2, AlertCircle
+} from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export default function ProductDetailsPage() {
   const params = useParams();
@@ -14,48 +17,57 @@ export default function ProductDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [visitorId, setVisitorId] = useState<string>("");
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
     let vId = localStorage.getItem("haedr_visitor_id");
     if (!vId) {
-      vId = "visitor_" + Math.random().toString(36).substr(2, 9);
+      vId = "visitor_" + Math.random().toString(36).slice(2, 9);
       localStorage.setItem("haedr_visitor_id", vId);
     }
     setVisitorId(vId);
 
     const fetchData = async () => {
-      // 1. جلب المتجر
-      const { data: s } = await supabase.from("stores").select("id, slug, name, description, logo_url, owner_whatsapp, primary_color, secondary_color, background_color, facebook_url, telegram_url, whatsapp_channel_url, total_visitors").eq("slug", slug).single();
-      
-      if (s) {
-        setStore(s);
-        
-        // 2. جلب المنتج مع التأكد أنه يخص هذا المتجر (حماية من التداخل)
-        const { data: p } = await supabase
-          .from("products")
-          .select("*")
-          .eq("id", id)
-          .eq("store_id", s.id) // ✅ هذا هو السطر الأمني الأهم
+      try {
+        const { data: s } = await supabase
+          .from("stores")
+          .select("id, slug, name, description, logo_url, owner_whatsapp, primary_color, secondary_color, background_color, facebook_url, telegram_url, whatsapp_channel_url, total_visitors")
+          .eq("slug", slug)
           .maybeSingle();
 
-        if (p) {
-          setProduct(p);
-          
-          // 3. جلب حالة المفضلة مع التأكد من المتجر
-          const { data: wish } = await supabase
-            .from("wishlists")
-            .select("id")
+        if (s) {
+          setStore(s);
+
+          const { data: p } = await supabase
+            .from("products")
+            .select("*")
+            .eq("id", id)
             .eq("store_id", s.id)
-            .eq("product_id", p.id)
-            .eq("visitor_id", vId)
             .maybeSingle();
-            
-          if (wish) setIsWishlisted(true);
+
+          if (p) {
+            setProduct(p);
+            document.title = `${p.name} | ${s.name}`;
+
+            const { data: wish } = await supabase
+              .from("wishlists")
+              .select("id")
+              .eq("store_id", s.id)
+              .eq("product_id", p.id)
+              .eq("visitor_id", vId)
+              .maybeSingle();
+
+            if (wish) setIsWishlisted(true);
+          }
         }
+      } catch (err) {
+        console.error("Fetch error:", err);
+        setErrorMsg("حدث خطأ أثناء تحميل المنتج. حاول مرة أخرى.");
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
-    
+
     if (slug && id) fetchData();
   }, [slug, id]);
 
@@ -63,6 +75,7 @@ export default function ProductDetailsPage() {
     if (!product || !store || !visitorId) return;
     const previousState = isWishlisted;
     setIsWishlisted(!isWishlisted);
+    setErrorMsg("");
 
     if (previousState) {
       const { error } = await supabase
@@ -71,83 +84,167 @@ export default function ProductDetailsPage() {
         .eq("store_id", store.id)
         .eq("product_id", product.id)
         .eq("visitor_id", visitorId);
-      if (error) { setIsWishlisted(true); alert("خطأ: " + error.message); }
+      if (error) {
+        setIsWishlisted(true);
+        setErrorMsg("خطأ: " + error.message);
+      }
     } else {
       const { error } = await supabase
         .from("wishlists")
         .insert({
-          store_id: store.id, 
-          product_id: product.id, 
-          visitor_id: visitorId
+          store_id: store.id,
+          product_id: product.id,
+          visitor_id: visitorId,
         })
-        .select().maybeSingle();
-      if (error) { setIsWishlisted(false); alert("خطأ: " + error.message); }
+        .select()
+        .maybeSingle();
+      if (error) {
+        setIsWishlisted(false);
+        setErrorMsg("خطأ: " + error.message);
+      }
     }
   };
 
   const handleShare = () => {
     if (!product || !store) return;
     const shareUrl = window.location.href;
-    const shareText = `تصفح هذا المنتج الرائع: ${product.name} من متجر ${store.name}\n${shareUrl}`;
+    const shareText = `أنصحك بهذا المنتج من متجر ${store.name}: ${product.name}\n${shareUrl}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank");
   };
 
-  if (loading) return <div className="min-h-screen bg-black text-white flex items-center justify-center">جاري التحميل...</div>;
-  if (!product || !store) return <div className="min-h-screen bg-black text-white flex items-center justify-center">المنتج غير موجود أو لا ينتمي لهذا المتجر!</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col items-center justify-center gap-3 font-sans" dir="rtl">
+        <Loader2 className="w-8 h-8 text-sky-400 animate-spin" />
+        <p className="text-zinc-400 text-sm">جاري تحميل المنتج...</p>
+      </div>
+    );
+  }
 
-  const primaryColor = store.primary_color || "#00d2ff";
-  const secondaryColor = store.secondary_color || "#00ff88";
-  const backgroundColor = store.background_color || "#000000";
-  const waLink = `https://wa.me/${store.owner_whatsapp}?text=${encodeURIComponent(`مرحباً، أريد الاستفسار عن المنتج: ${product.name}`)}`;
+  if (!product || !store) {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col items-center justify-center p-6 text-center font-sans" dir="rtl">
+        <AlertCircle className="w-12 h-12 text-rose-400 mb-3" />
+        <p className="text-zinc-300">المنتج المطلوب غير موجود أو تم حذفه.</p>
+        <Link href="/stores" className="mt-4 text-sky-400 hover:underline text-sm">
+          العودة للمتاجر
+        </Link>
+      </div>
+    );
+  }
+
+  const primaryColor = store.primary_color || "#38bdf8";
+  const secondaryColor = store.secondary_color || "#34d399";
+  const backgroundColor = store.background_color || "#09090b";
+
+  const waLink = `https://wa.me/${store.owner_whatsapp}?text=${encodeURIComponent(`مرحباً، أرغب بالاستفسار عن هذا المنتج: ${product.name}`)}`;
 
   return (
-    <div className="min-h-screen text-white font-sans pb-24" dir="rtl" style={{ backgroundColor }}>
-      <div className="p-4 flex justify-between items-center">
-        <Link href={`/store/${slug}`} className="inline-flex items-center text-gray-400 hover:text-white transition">
-          <span className="ml-2 text-xl">➔</span> العودة للمتجر
+    <div className="min-h-screen text-zinc-50 font-sans pb-32" dir="rtl" style={{ backgroundColor }}>
+      {/* Top bar */}
+      <div className="p-4 max-w-3xl mx-auto">
+        <Link
+          href={`/store/${slug}`}
+          className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-white transition-colors text-sm"
+        >
+          <ArrowRight className="w-4 h-4" />
+          العودة للمتجر
         </Link>
       </div>
 
-      <div className="w-full h-80 md:h-[500px] bg-zinc-900/50 relative">
-        {product.image_url ? <img src={product.image_url} alt={product.name} className="w-full h-full object-contain" /> : <div className="flex items-center justify-center h-full text-gray-500">لا توجد صورة</div>}
+      {/* Product Image */}
+      <div className="w-full max-w-3xl mx-auto px-4">
+        <div className="w-full h-80 md:h-[450px] bg-zinc-900/70 relative rounded-2xl overflow-hidden border border-zinc-800 flex items-center justify-center">
+          {product.image_url ? (
+            <img
+              src={product.image_url}
+              alt={product.name}
+              className="w-full h-full object-contain"
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-2 text-zinc-600">
+              <ImageIcon className="w-12 h-12" />
+              <span className="text-sm">لا توجد صورة</span>
+            </div>
+          )}
+        </div>
       </div>
 
+      {/* Product Info */}
       <div className="max-w-3xl mx-auto p-6 space-y-6">
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-3xl md:text-5xl font-bold mb-3">{product.name}</h1>
-            <div className="flex items-center gap-4">
-              {product.price > 0 && <span className="text-3xl font-bold" style={{ color: secondaryColor }}>${product.price}</span>}
-              {product.price_syp > 0 && <span className="text-xl text-gray-400 font-mono">{product.price_syp} ل.س</span>}
+        <div className="flex justify-between items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl md:text-4xl font-bold mb-3 leading-tight">
+              {product.name}
+            </h1>
+            <div className="flex items-center gap-4 flex-wrap">
+              {product.price > 0 && (
+                <span className="text-2xl font-bold font-mono" style={{ color: secondaryColor }}>
+                  ${product.price}
+                </span>
+              )}
+              {product.price_syp > 0 && (
+                <span className="text-lg text-zinc-400 font-mono">
+                  {product.price_syp} ل.س
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="flex gap-3">
-            <button onClick={handleWishlist} className={`p-3 rounded-full border border-zinc-700 transition ${isWishlisted ? "bg-red-500/20 border-red-500 text-red-500" : "bg-zinc-800 text-gray-400 hover:text-red-500 hover:border-red-500"}`}>
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill={isWishlisted ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+          <div className="flex gap-2 shrink-0">
+            <button
+              onClick={handleWishlist}
+              className={`p-2.5 rounded-full border transition-colors ${
+                isWishlisted
+                  ? "bg-rose-500/20 border-rose-500 text-rose-400"
+                  : "bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-rose-400 hover:border-rose-500"
+              }`}
+              aria-label="أضف للمفضلة"
+            >
+              <Heart className={`w-5 h-5 ${isWishlisted ? "fill-rose-400" : ""}`} />
             </button>
-            <button onClick={handleShare} className="p-3 rounded-full border border-zinc-700 bg-zinc-800 text-gray-400 hover:text-white hover:border-white transition">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+            <button
+              onClick={handleShare}
+              className="p-2.5 rounded-full border border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-white hover:border-white transition-colors"
+              aria-label="مشاركة"
+            >
+              <Share2 className="w-5 h-5" />
             </button>
           </div>
         </div>
 
+        {errorMsg && (
+          <div className="bg-rose-950/40 border border-rose-900/50 text-rose-400 p-3 rounded-lg text-sm">
+            {errorMsg}
+          </div>
+        )}
+
         <div className="border-t border-zinc-800 pt-6">
-          <h3 className="text-xl font-bold mb-3">الوصف</h3>
-          <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{product.description || "لا يوجد وصف لهذا المنتج."}</p>
+          <h3 className="text-lg font-semibold mb-3">الوصف</h3>
+          <p className="text-zinc-300 leading-relaxed whitespace-pre-wrap">
+            {product.description || "لا يوجد وصف لهذا المنتج."}
+          </p>
         </div>
       </div>
 
+      {/* Sticky bottom bar */}
       <div className="fixed bottom-0 left-0 right-0 p-4 border-t border-zinc-800 shadow-2xl z-50" style={{ backgroundColor }}>
         <div className="max-w-3xl mx-auto flex justify-between items-center gap-4">
           <div className="hidden md:block">
-            <p className="text-sm text-gray-400">السعر الإجمالي</p>
-            <p className="text-xl font-bold" style={{ color: secondaryColor }}>
+            <p className="text-xs text-zinc-400">السعر الإجمالي</p>
+            <p className="text-lg font-bold font-mono" style={{ color: secondaryColor }}>
               {product.price > 0 ? `$${product.price}` : `${product.price_syp} ل.س`}
             </p>
           </div>
-          <a href={waLink} target="_blank" rel="noopener noreferrer" className="w-full md:w-auto text-center text-black font-bold text-lg px-8 py-4 rounded-xl hover:opacity-80 transition shadow-lg flex items-center justify-center gap-2" style={{ backgroundColor: primaryColor }}>
-            💬 تواصل عبر الواتساب
+          <a
+            href={waLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full md:w-auto flex items-center justify-center gap-2 text-zinc-950 font-bold text-base px-8 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg"
+            style={{ backgroundColor: primaryColor }}
+          >
+            <MessageCircle className="w-5 h-5" />
+            تواصل عبر واتساب
           </a>
         </div>
       </div>
