@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Eye, Store, Send, Facebook, Megaphone, Circle } from "lucide-react";
+import { Eye, Store, Send, Megaphone, Circle } from "lucide-react";
+import FacebookIcon from "@/components/FacebookIcon";
 import { supabase } from "@/lib/supabase";
 import ChatWidget from "@/components/ChatWidget";
 import ProductList from "@/components/ProductList";
@@ -123,7 +124,7 @@ export default async function StorePage({
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-200 px-4 py-2 rounded-lg text-sm transition-colors border border-zinc-800"
                 >
-                  <Facebook className="w-4 h-4" />
+                  <FacebookIcon className="w-4 h-4" />
                   فيسبوك
                 </a>
               )}
