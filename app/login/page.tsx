@@ -23,14 +23,41 @@ export default function LoginPage() {
     if (error) {
       setError("البريد الإلكتروني أو كلمة المرور غير صحيحة");
       setLoading(false);
-    } else if (data.user && data.user.email) {
-      const loggedInEmail = data.user.email.toLowerCase();
+      return;
+    }
 
-      if (loggedInEmail === "haedrsoleman992@gmail.com") {
-        window.location.replace("/super-admin");
+    if (!data.user || !data.user.email) {
+      setError("حدث خطأ غير متوقع");
+      setLoading(false);
+      return;
+    }
+
+    const loggedInEmail = data.user.email.toLowerCase();
+
+    // Super Admin → /super-admin
+    if (loggedInEmail === "haedrsoleman992@gmail.com") {
+      window.location.replace("/super-admin");
+      return;
+    }
+
+    // Merchant → ابحث عن متجره بتوجيه إلى /store/[slug]/admin
+    try {
+      const { data: storeData } = await supabase
+        .from("stores")
+        .select("slug")
+        .eq("owner_email", loggedInEmail)
+        .maybeSingle();
+
+      if (storeData?.slug) {
+        window.location.replace(`/store/${storeData.slug}/admin`);
       } else {
+        // لا يوجد متجر مرتبط → /admin يعرض رسالة الخطأ
         window.location.replace("/admin");
       }
+    } catch (err) {
+      console.error("Store lookup error:", err);
+      setError("حدث خطأ أثناء تحميل المتجر، حاول مرة أخرى");
+      setLoading(false);
     }
   };
 
