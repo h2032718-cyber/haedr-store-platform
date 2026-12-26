@@ -1,4 +1,5 @@
 "use client";
+import { ClipboardList, User, Phone, MapPin, StickyNote } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -47,6 +48,16 @@ export default function StoreAdminPage() {
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [orders, setOrders] = useState<any[]>([]);
+  const [ordersError, setOrdersError] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("all");
+  const ORDER_STATUS: Record<string, { label: string; cls: string }> = {
+    new: { label: "جديد", cls: "bg-sky-500/10 text-sky-400 border-sky-500/40" },
+    processing: { label: "قيد التجهيز", cls: "bg-amber-500/10 text-amber-400 border-amber-500/40" },
+    delivered: { label: "تم التسليم", cls: "bg-emerald-500/10 text-emerald-400 border-emerald-500/40" },
+    cancelled: { label: "ملغي", cls: "bg-rose-500/10 text-rose-400 border-rose-500/40" },
+  };
+  const filteredOrders = orderStatusFilter === "all" ? orders : orders.filter((o: any) => o.status === orderStatusFilter);
 
   // 🎨 White-label colors
   const primaryColor = store?.primary_color || "#38bdf8";
@@ -70,6 +81,13 @@ export default function StoreAdminPage() {
         .select("*")
         .eq("store_id", sId)
         .order("created_at", { ascending: true });
+
+      const { data: o } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("store_id", sId)
+        .order("created_at", { ascending: false });
+      setOrders(o || []);
 
       const { data: w, error: wError } = await supabase
         .from("wishlists")
@@ -157,6 +175,21 @@ export default function StoreAdminPage() {
     };
     if (slug) check();
   }, [slug]);
+
+  const handleUpdateOrderStatus = async (orderId: string, status: string) => {
+    setOrdersError("");
+    const prev = orders;
+    setOrders((os: any[]) => os.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    const { error } = await supabase
+      .from("orders")
+      .update({ status })
+      .eq("id", orderId)
+      .eq("store_id", store?.id);
+    if (error) {
+      setOrders(prev);
+      setOrdersError("فشل تحديث حالة الطلب: " + error.message);
+    }
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -509,6 +542,92 @@ export default function StoreAdminPage() {
               </p>
             )}
           </div>
+        </div>
+
+        {/* 🛒 Orders */}
+        <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800">
+          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: primaryColor }}>
+            <ClipboardList className="w-5 h-5" />
+            الطلبات ({orders.length})
+          </h2>
+
+          <div className="flex flex-wrap gap-2 mb-4">
+            {["all", "new", "processing", "delivered", "cancelled"].map((st) => (
+              <button
+                key={st}
+                onClick={() => setOrderStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${orderStatusFilter === st ? "bg-emerald-400/10 border-emerald-400 text-emerald-400" : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-600"}`}
+              >
+                {st === "all" ? `الكل (${orders.length})` : `${ORDER_STATUS[st].label} (${orders.filter((o: any) => o.status === st).length})`}
+              </button>
+            ))}
+          </div>
+
+          {ordersError && (
+            <p className="text-rose-400 text-xs mb-2">{ordersError}</p>
+          )}
+
+          {filteredOrders.length === 0 ? (
+            <p className="text-zinc-500 text-sm">
+              {orderStatusFilter === "all" ? "لا توجد طلبات بعد." : "لا توجد طلبات بهذه الحالة."}
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {filteredOrders.map((o: any) => (
+                <div key={o.id} className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono font-bold" style={{ color: primaryColor }}>#{o.order_number}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-md border ${ORDER_STATUS[o.status]?.cls || ""}`}>
+                        {ORDER_STATUS[o.status]?.label || o.status}
+                      </span>
+                      <span className="text-zinc-500 text-xs">
+                        {new Date(o.created_at).toLocaleString("ar-SY")}
+                      </span>
+                    </div>
+                    <span className="text-emerald-400 font-mono font-bold">{o.total_syp} ل.س</span>
+                  </div>
+
+                  <div className="text-sm text-zinc-300 space-y-1">
+                    <p className="flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.customer_name}</p>
+                    <p className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> <a href={`tel:${o.customer_phone}`} dir="ltr" className="hover:text-sky-400">{o.customer_phone}</a></p>
+                    {o.customer_address && <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.customer_address}</p>}
+                    {o.notes && <p className="flex items-center gap-1.5 text-zinc-400"><StickyNote className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.notes}</p>}
+                  </div>
+
+                  <ul className="text-sm bg-zinc-900/60 rounded-lg p-3 space-y-1">
+                    {(o.items || []).map((it: any, idx: number) => (
+                      <li key={idx} className="flex justify-between gap-2 text-zinc-300">
+                        <span>{it.name} × {it.quantity}</span>
+                        <span className="font-mono text-zinc-400 shrink-0">{it.total_syp} ل.س</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="flex flex-wrap gap-2">
+                    {["new", "processing", "delivered", "cancelled"].filter((s) => s !== o.status).map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => handleUpdateOrderStatus(o.id, s)}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-emerald-400 hover:text-emerald-400 transition"
+                      >
+                        {ORDER_STATUS[s].label}
+                      </button>
+                    ))}
+                    <a
+                      href={`https://wa.me/${(o.customer_phone || "").replace(/[^0-9]/g, "")}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-950 hover:opacity-90 transition"
+                      style={{ backgroundColor: secondaryColor }}
+                    >
+                      واتساب الزبون
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* ⚙️ Store Settings */}
