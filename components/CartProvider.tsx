@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { normalizeWhatsApp } from "@/lib/phone";
-import { ShoppingCart, X, Plus, Minus, Trash2, Send, CheckCircle2, Loader2 } from "lucide-react";
+import { ShoppingCart, X, Plus, Minus, Trash2, Send, CheckCircle2, Loader2, Image as ImageIcon } from "lucide-react";
 
 type CartItem = {
   product_id: string;
@@ -62,6 +62,7 @@ export default function CartProvider({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [orderResult, setOrderResult] = useState<{ order_number: number; total_syp: number; items: any[] } | null>(null);
+  const [shareBusy, setShareBusy] = useState(false);
 
   useEffect(() => {
     try {
@@ -127,7 +128,16 @@ export default function CartProvider({
         p_notes: notes.trim() || null,
       });
       if (rpcError) throw rpcError;
-      setOrderResult(data as { order_number: number; total_syp: number; items: any[] });
+      const imageMap: Record<string, string | null | undefined> = {};
+      items.forEach((i) => { imageMap[i.product_id] = i.image_url; });
+      const rpcData = data as { order_number: number; total_syp: number; items: any[] };
+      setOrderResult({
+        ...rpcData,
+        items: (rpcData.items || []).map((it: any) => ({
+          ...it,
+          image_url: imageMap[it.product_id] ?? null,
+        })),
+      });
       clearCart();
     } catch (e: any) {
       setError(e?.message || "تعذر إرسال الطلب، حاول مرة أخرى");
@@ -136,23 +146,73 @@ export default function CartProvider({
     }
   };
 
-  const buildWhatsAppUrl = () => {
-    if (!orderResult) return "#";
-    const lines = [
+  const buildOrderText = () => {
+    if (!orderResult) return "";
+    const lines: string[] = [
       `طلب جديد #${orderResult.order_number}`,
       `المتجر: ${storeName}`,
       "",
-      ...orderResult.items.map((i: any) => `• ${i.name} × ${i.quantity} = ${i.total_syp} ل.س`),
-      "",
-      `الإجمالي: ${orderResult.total_syp} ل.س`,
-      `الاسم: ${customerName}`,
-      `الهاتف: ${customerPhone}`,
-      customerAddress ? `العنوان: ${customerAddress}` : "",
-      notes ? `ملاحظات: ${notes}` : "",
-    ].filter(Boolean);
-    const msg = encodeURIComponent(lines.join("\n"));
+    ];
+    orderResult.items.forEach((i: any) => {
+      lines.push(`• ${i.name} × ${i.quantity} = ${i.total_syp} ل.س`);
+      if (i.image_url) lines.push(i.image_url);
+    });
+    lines.push("");
+    lines.push(`الإجمالي: ${orderResult.total_syp} ل.س`);
+    lines.push(`الاسم: ${customerName}`);
+    lines.push(`الهاتف: ${customerPhone}`);
+    if (customerAddress) lines.push(`العنوان: ${customerAddress}`);
+    if (notes) lines.push(`ملاحظات: ${notes}`);
+    return lines.join("\n");
+  };
+
+  const buildWhatsAppUrl = () => {
+    if (!orderResult) return "#";
+    const msg = encodeURIComponent(buildOrderText());
     const clean = normalizeWhatsApp(whatsapp);
     return `https://wa.me/${clean}?text=${msg}`;
+  };
+
+  const handleShareWithImages = async () => {
+    if (!orderResult) return;
+    try {
+      setShareBusy(true);
+      const text = buildOrderText();
+      const title = `طلب #${orderResult.order_number}`;
+      const urls: string[] = orderResult.items
+        .map((i: any) => i.image_url)
+        .filter((u: any): u is string => typeof u === "string" && u.length > 0)
+        .slice(0, 5);
+      const files: File[] = [];
+      for (let idx = 0; idx < urls.length; idx++) {
+        try {
+          const res = await fetch(urls[idx]);
+          const blob = await res.blob();
+          const type = blob.type || "image/jpeg";
+          const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
+          files.push(new File([blob], `product-${idx + 1}.${ext}`, { type }));
+        } catch {}
+      }
+      const nav: any = typeof navigator !== "undefined" ? navigator : null;
+      if (nav && nav.share) {
+        const canFiles = nav.canShare ? nav.canShare({ files }) : files.length > 0;
+        if (files.length > 0 && canFiles) {
+          try {
+            await nav.share({ files, text, title });
+          } catch (err: any) {
+            if (err && err.name === "AbortError") throw err;
+            await nav.share({ text, title });
+          }
+        } else {
+          await nav.share({ text, title });
+        }
+      } else {
+        window.open(buildWhatsAppUrl(), "_blank");
+      }
+    } catch {}
+    finally {
+      setShareBusy(false);
+    }
   };
 
   return (
@@ -191,9 +251,23 @@ export default function CartProvider({
                   <h3 className="text-xl font-bold">تم استلام طلبك #{orderResult.order_number}</h3>
                   <p className="text-zinc-400 text-sm">سيتم التواصل معك لتأكيد الطلب</p>
                   <p className="text-emerald-400 font-bold text-lg">{orderResult.total_syp} ل.س</p>
-                  <a href={buildWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-zinc-950 font-bold" style={{ backgroundColor: primaryColor }}>
+                  <a
+                    href={buildWhatsAppUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-zinc-950 font-bold w-full"
+                    style={{ backgroundColor: primaryColor }}
+                  >
                     <Send className="w-4 h-4" /> إرسال تفاصيل الطلب عبر واتساب
                   </a>
+                  <button
+                    onClick={handleShareWithImages}
+                    disabled={shareBusy}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-zinc-700 text-zinc-100 font-bold w-full hover:bg-zinc-900 transition disabled:opacity-60"
+                  >
+                    {shareBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
+                    مشاركة الصور مع الطلب
+                  </button>
                   <button onClick={() => { setOrderResult(null); setIsOpen(false); }} className="block mx-auto text-zinc-400 text-sm underline">إغلاق</button>
                 </div>
               ) : items.length === 0 ? (

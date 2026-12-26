@@ -213,7 +213,7 @@ export default function ProductList({
         >
           {products.map((product) => {
             const waMessage = encodeURIComponent(
-        `أرغب بشراء هذا المنتج:\n• ${product.name}${product.price_syp > 0 ? ` — ${product.price_syp} ل.س` : ""}\n/store/${storeSlug}/product/${product.id}`
+        `أرغب بشراء هذا المنتج:\n• ${product.name}${product.price_syp > 0 ? ` — ${product.price_syp} ل.س` : ""}\n${product.image_url ? product.image_url + "\n" : ""}/store/${storeSlug}/product/${product.id}`
       );
       const waLink = whatsapp
         ? `https://wa.me/${normalizeWhatsApp(whatsapp)}?text=${waMessage}`
