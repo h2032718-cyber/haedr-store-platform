@@ -5,6 +5,7 @@ import {
   LayoutGrid, ShoppingCart, List, Share2, Heart, MessageCircle, Image as ImageIcon, Package
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { normalizeWhatsApp } from "@/lib/phone";
 import { useCart } from "@/components/CartProvider";
 
 export default function ProductList({
@@ -212,11 +213,11 @@ export default function ProductList({
         >
           {products.map((product) => {
             const waMessage = encodeURIComponent(
-              `مرحباً، أرغب بالاستفسار عن: ${product.name}`
-            );
-            const waLink = whatsapp
-              ? `https://wa.me/${whatsapp}?text=${waMessage}`
-              : "#";
+        `أرغب بشراء هذا المنتج:\n• ${product.name}${product.price_syp > 0 ? ` — ${product.price_syp} ل.س` : ""}\n/store/${storeSlug}/product/${product.id}`
+      );
+      const waLink = whatsapp
+        ? `https://wa.me/${normalizeWhatsApp(whatsapp)}?text=${waMessage}`
+        : "#";
             const productLink = `/store/${storeSlug}/product/${product.id}`;
             const isWishlisted = wishlistedIds.includes(product.id);
 

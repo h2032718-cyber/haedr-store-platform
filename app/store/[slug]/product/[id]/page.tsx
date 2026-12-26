@@ -6,6 +6,7 @@ import {
   ArrowRight, Heart, Share2, MessageCircle, ImageIcon, Loader2, AlertCircle, ShoppingCart
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { normalizeWhatsApp } from "@/lib/phone";
 import { useCart } from "@/components/CartProvider";
 
 export default function ProductDetailsPage() {
@@ -139,7 +140,7 @@ export default function ProductDetailsPage() {
   const secondaryColor = store.secondary_color || "#34d399";
   const backgroundColor = store.background_color || "#09090b";
 
-  const waLink = `https://wa.me/${store.owner_whatsapp}?text=${encodeURIComponent(`مرحباً، أرغب بالاستفسار عن هذا المنتج: ${product.name}`)}`;
+  const waLink = `https://wa.me/${normalizeWhatsApp(store.owner_whatsapp)}?text=${encodeURIComponent(`أرغب بشراء هذا المنتج:\n• ${product.name}${product.price_syp > 0 ? ` — ${product.price_syp} ل.س` : ""}\n/store/${slug}/product/${product.id}`)}`;
 
   return (
     <div className="min-h-screen text-zinc-50 font-sans pb-32" dir="rtl" style={{ backgroundColor }}>

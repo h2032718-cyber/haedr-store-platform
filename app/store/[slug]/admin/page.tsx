@@ -1,4 +1,5 @@
 "use client";
+import { normalizeWhatsApp } from "@/lib/phone";
 import { ClipboardList, User, Phone, MapPin, StickyNote } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
@@ -595,13 +596,30 @@ export default function StoreAdminPage() {
                     {o.notes && <p className="flex items-center gap-1.5 text-zinc-400"><StickyNote className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.notes}</p>}
                   </div>
 
-                  <ul className="text-sm bg-zinc-900/60 rounded-lg p-3 space-y-1">
-                    {(o.items || []).map((it: any, idx: number) => (
-                      <li key={idx} className="flex justify-between gap-2 text-zinc-300">
-                        <span>{it.name} × {it.quantity}</span>
-                        <span className="font-mono text-zinc-400 shrink-0">{it.total_syp} ل.س</span>
-                      </li>
-                    ))}
+                  <ul className="text-sm bg-zinc-900/60 rounded-lg p-3 space-y-2">
+                    {(o.items || []).map((it: any, idx: number) => {
+                      const pr = products.find((x: any) => x.id === it.product_id);
+                      return (
+                        <li key={idx} className="flex items-center justify-between gap-2 text-zinc-300">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {pr?.image_url ? (
+                              <img src={pr.image_url} alt={it.name} className="w-9 h-9 rounded object-cover border border-zinc-800 shrink-0" />
+                            ) : (
+                              <div className="w-9 h-9 rounded bg-zinc-800 shrink-0" />
+                            )}
+                            <a
+                              href={`/store/${slug}/product/${it.product_id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="truncate hover:text-sky-400 underline decoration-zinc-700"
+                            >
+                              {it.name} × {it.quantity}
+                            </a>
+                          </div>
+                          <span className="font-mono text-zinc-400 shrink-0">{it.total_syp} ل.س</span>
+                        </li>
+                      );
+                    })}
                   </ul>
 
                   <div className="flex flex-wrap gap-2">
@@ -615,7 +633,11 @@ export default function StoreAdminPage() {
                       </button>
                     ))}
                     <a
-                      href={`https://wa.me/${(o.customer_phone || "").replace(/[^0-9]/g, "")}`}
+                      href={`https://wa.me/${normalizeWhatsApp(o.customer_phone)}?text=${encodeURIComponent(
+                        `مرحباً ${o.customer_name}، بخصوص طلبك #${o.order_number} من ${store?.name || ""}:\n` +
+                        (o.items || []).map((it: any) => `• ${it.name} × ${it.quantity} = ${it.total_syp} ل.س`).join("\n") +
+                        `\nالإجمالي: ${o.total_syp} ل.س`
+                      )}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-950 hover:opacity-90 transition"

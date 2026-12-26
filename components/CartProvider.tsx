@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { normalizeWhatsApp } from "@/lib/phone";
 import { ShoppingCart, X, Plus, Minus, Trash2, Send, CheckCircle2, Loader2 } from "lucide-react";
 
 type CartItem = {
@@ -150,7 +151,7 @@ export default function CartProvider({
       notes ? `ملاحظات: ${notes}` : "",
     ].filter(Boolean);
     const msg = encodeURIComponent(lines.join("\n"));
-    const clean = (whatsapp || "").replace(/[^\d]/g, "");
+    const clean = normalizeWhatsApp(whatsapp);
     return `https://wa.me/${clean}?text=${msg}`;
   };
 
