@@ -2,9 +2,10 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  LayoutGrid, List, Share2, Heart, MessageCircle, Image as ImageIcon, Package
+  LayoutGrid, ShoppingCart, List, Share2, Heart, MessageCircle, Image as ImageIcon, Package
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useCart } from "@/components/CartProvider";
 
 export default function ProductList({
   products,
@@ -33,6 +34,7 @@ export default function ProductList({
   const [visitorId, setVisitorId] = useState<string>("");
   const [wishlistedIds, setWishlistedIds] = useState<string[]>([]);
   const [actionError, setActionError] = useState<string>("");
+  const { addItem } = useCart();
 
   const primary = primaryColor || "#38bdf8";
   const secondary = secondaryColor || "#34d399";
@@ -253,6 +255,24 @@ export default function ProductList({
                   <Heart
                     className={`w-4 h-4 ${isWishlisted ? "fill-rose-400" : ""}`}
                   />
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    addItem({
+                      id: product.id,
+                      name: product.name,
+                      price_syp: product.price_syp || 0,
+                      image_url: product.image_url,
+                    });
+                  }}
+                  className="p-2 rounded-lg text-zinc-950 hover:opacity-90 transition"
+                  style={{ backgroundColor: primary }}
+                  aria-label="أضف إلى السلة"
+                  title="أضف إلى السلة"
+                >
+                  <ShoppingCart className="w-4 h-4" />
                 </button>
                 <a
                   href={waLink}

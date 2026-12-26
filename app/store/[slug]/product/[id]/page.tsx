@@ -3,9 +3,10 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  ArrowRight, Heart, Share2, MessageCircle, ImageIcon, Loader2, AlertCircle
+  ArrowRight, Heart, Share2, MessageCircle, ImageIcon, Loader2, AlertCircle, ShoppingCart
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useCart } from "@/components/CartProvider";
 
 export default function ProductDetailsPage() {
   const params = useParams();
@@ -18,6 +19,7 @@ export default function ProductDetailsPage() {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [visitorId, setVisitorId] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState("");
+  const { addItem } = useCart();
 
   useEffect(() => {
     let vId = localStorage.getItem("haedr_visitor_id");
@@ -235,11 +237,24 @@ export default function ProductDetailsPage() {
               {product.price_syp > 0 ? `${product.price_syp} ل.س` : "السعر عند الطلب"}
             </p>
           </div>
+          <button
+            onClick={() => addItem({
+              id: product.id,
+              name: product.name,
+              price_syp: product.price_syp || 0,
+              image_url: product.image_url,
+            })}
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 text-zinc-950 font-bold text-base px-6 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg"
+            style={{ backgroundColor: secondaryColor }}
+          >
+            <ShoppingCart className="w-5 h-5" />
+            أضف للسلة
+          </button>
           <a
             href={waLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full md:w-auto flex items-center justify-center gap-2 text-zinc-950 font-bold text-base px-8 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg"
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 text-zinc-950 font-bold text-base px-8 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg"
             style={{ backgroundColor: primaryColor }}
           >
             <MessageCircle className="w-5 h-5" />
