@@ -31,7 +31,6 @@ export default function StoreAdminPage() {
   const [loadingSettings, setLoadingSettings] = useState(false);
 
   const [name, setName] = useState("");
-  const [price, setPrice] = useState("");
   const [priceSyp, setPriceSyp] = useState("");
   const [description, setDescription] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -190,7 +189,6 @@ export default function StoreAdminPage() {
   const resetProductForm = () => {
     setEditingProduct(null);
     setName("");
-    setPrice("");
     setPriceSyp("");
     setDescription("");
     setImageFile(null);
@@ -201,7 +199,7 @@ export default function StoreAdminPage() {
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!store) return;
-    if (!price && !priceSyp) {
+    if (!priceSyp) {
       setMessage("يجب إدخال السعر على الأقل.");
       return;
     }
@@ -229,7 +227,7 @@ export default function StoreAdminPage() {
 
     const productData = {
       name,
-      price: price ? parseFloat(price) : 0,
+      price: 0,
       price_syp: priceSyp ? parseFloat(priceSyp) : 0,
       description,
       image_url: imageUrl,
@@ -264,7 +262,6 @@ export default function StoreAdminPage() {
   const handleEditProduct = (p: any) => {
     setEditingProduct(p);
     setName(p.name || "");
-    setPrice(p.price ? p.price.toString() : "");
     setPriceSyp(p.price_syp ? p.price_syp.toString() : "");
     setDescription(p.description || "");
     setSelectedCategory(p.category_id || "");
@@ -699,21 +696,7 @@ export default function StoreAdminPage() {
                 onChange={(e) => setName(e.target.value)}
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
               />
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-zinc-400 mb-1 block">
-                    السعر ($)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    dir="ltr"
-                    placeholder="مثال: 10"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
-                  />
-                </div>
+              <div className="grid grid-cols-1 gap-3">
                 <div>
                   <label className="text-xs text-zinc-400 mb-1 block">
                     السعر (ل.س)

@@ -178,14 +178,13 @@ export default function ProductDetailsPage() {
               {product.name}
             </h1>
             <div className="flex items-center gap-4 flex-wrap">
-              {product.price > 0 && (
-                <span className="text-2xl font-bold font-mono" style={{ color: secondaryColor }}>
-                  ${product.price}
-                </span>
-              )}
-              {product.price_syp > 0 && (
-                <span className="text-lg text-zinc-400 font-mono">
+              {product.price_syp > 0 ? (
+                <span className="text-2xl font-bold font-mono text-emerald-400">
                   {product.price_syp} ل.س
+                </span>
+              ) : (
+                <span className="text-zinc-400 text-sm font-mono">
+                  السعر عند الطلب
                 </span>
               )}
             </div>
@@ -232,8 +231,8 @@ export default function ProductDetailsPage() {
         <div className="max-w-3xl mx-auto flex justify-between items-center gap-4">
           <div className="hidden md:block">
             <p className="text-xs text-zinc-400">السعر الإجمالي</p>
-            <p className="text-lg font-bold font-mono" style={{ color: secondaryColor }}>
-              {product.price > 0 ? `$${product.price}` : `${product.price_syp} ل.س`}
+            <p className="text-lg font-bold font-mono text-emerald-400">
+              {product.price_syp > 0 ? `${product.price_syp} ل.س` : "السعر عند الطلب"}
             </p>
           </div>
           <a

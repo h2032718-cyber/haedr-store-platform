@@ -220,17 +220,13 @@ export default function ProductList({
 
             const renderPrice = () => (
               <div className="flex flex-col">
-                {product.price > 0 && (
-                  <span
-                    className="font-bold text-xl font-mono"
-                    style={{ color: secondary }}
-                  >
-                    ${product.price}
-                  </span>
-                )}
-                {product.price_syp > 0 && (
-                  <span className="text-zinc-400 text-xs font-mono">
+                {product.price_syp > 0 ? (
+                  <span className="font-bold text-xl font-mono text-emerald-400">
                     {product.price_syp} ل.س
+                  </span>
+                ) : (
+                  <span className="text-zinc-400 text-xs font-mono">
+                    السعر عند الطلب
                   </span>
                 )}
               </div>
