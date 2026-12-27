@@ -1,6 +1,6 @@
 "use client";
 import { normalizeWhatsApp } from "@/lib/phone";
-import { ClipboardList, User, Phone, MapPin, StickyNote } from "lucide-react";
+import { ClipboardList, User, Phone, MapPin, StickyNote, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -52,6 +52,8 @@ export default function StoreAdminPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersError, setOrdersError] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
+  const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>({});
+  const toggleOrder = (id: string) => setExpandedOrders((prev) => ({ ...prev, [id]: !prev[id] }));
   const ORDER_STATUS: Record<string, { label: string; cls: string }> = {
     new: { label: "جديد", cls: "bg-sky-500/10 text-sky-400 border-sky-500/40" },
     processing: { label: "قيد التجهيز", cls: "bg-amber-500/10 text-amber-400 border-amber-500/40" },
@@ -574,86 +576,103 @@ export default function StoreAdminPage() {
             <p className="text-rose-400 text-xs mb-2">{ordersError}</p>
           )}
 
-          {filteredOrders.length === 0 ? (
+                    {filteredOrders.length === 0 ? (
             <p className="text-zinc-500 text-sm">
               {orderStatusFilter === "all" ? "لا توجد طلبات بعد." : "لا توجد طلبات بهذه الحالة."}
             </p>
           ) : (
-            <div className="space-y-3">
-              {filteredOrders.map((o: any) => (
-                <div key={o.id} className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-bold" style={{ color: primaryColor }}>#{o.order_number}</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-md border ${ORDER_STATUS[o.status]?.cls || ""}`}>
-                        {ORDER_STATUS[o.status]?.label || o.status}
-                      </span>
-                      <span className="text-zinc-500 text-xs">
-                        {new Date(o.created_at).toLocaleString("ar-SY")}
-                      </span>
-                    </div>
-                    <span className="text-emerald-400 font-mono font-bold">{o.total_syp} ل.س</span>
-                  </div>
-
-                  <div className="text-sm text-zinc-300 space-y-1">
-                    <p className="flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.customer_name}</p>
-                    <p className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> <a href={`tel:${o.customer_phone}`} dir="ltr" className="hover:text-sky-400">{o.customer_phone}</a></p>
-                    {o.customer_address && <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.customer_address}</p>}
-                    {o.notes && <p className="flex items-center gap-1.5 text-zinc-400"><StickyNote className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.notes}</p>}
-                  </div>
-
-                  <ul className="text-sm bg-zinc-900/60 rounded-lg p-3 space-y-2">
-                    {(o.items || []).map((it: any, idx: number) => {
-                      const pr = products.find((x: any) => x.id === it.product_id);
-                      return (
-                        <li key={idx} className="flex items-center justify-between gap-2 text-zinc-300">
-                          <div className="flex items-center gap-2 min-w-0">
-                            {pr?.image_url ? (
-                              <img src={pr.image_url} alt={it.name} className="w-9 h-9 rounded object-cover border border-zinc-800 shrink-0" />
-                            ) : (
-                              <div className="w-9 h-9 rounded bg-zinc-800 shrink-0" />
-                            )}
-                            <a
-                              href={`/store/${slug}/product/${it.product_id}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="truncate hover:text-sky-400 underline decoration-zinc-700"
-                            >
-                              {it.name} × {it.quantity}
-                            </a>
-                          </div>
-                          <span className="font-mono text-zinc-400 shrink-0">{it.total_syp} ل.س</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  <div className="flex flex-wrap gap-2">
-                    {["new", "processing", "delivered", "cancelled"].filter((s) => s !== o.status).map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => handleUpdateOrderStatus(o.id, s)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-emerald-400 hover:text-emerald-400 transition"
-                      >
-                        {ORDER_STATUS[s].label}
-                      </button>
-                    ))}
-                    <a
-                      href={`https://wa.me/${normalizeWhatsApp(o.customer_phone)}?text=${encodeURIComponent(
-                        `مرحباً ${o.customer_name}، بخصوص طلبك #${o.order_number} من ${store?.name || ""}:\n` +
-                        (o.items || []).map((it: any) => `• ${it.name} × ${it.quantity} = ${it.total_syp} ل.س`).join("\n") +
-                        `\nالإجمالي: ${o.total_syp} ل.س`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-950 hover:opacity-90 transition"
-                      style={{ backgroundColor: secondaryColor }}
+            <div className="space-y-2.5">
+              {filteredOrders.map((o: any) => {
+                const isOpen = !!expandedOrders[o.id];
+                const st = ORDER_STATUS[o.status] || { label: o.status, cls: "" };
+                return (
+                  <div key={o.id} className="bg-zinc-950/60 border border-zinc-800 rounded-xl overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => toggleOrder(o.id)}
+                      className="w-full flex items-center justify-between gap-2 p-3.5 text-right hover:bg-zinc-900/60 transition"
                     >
-                      واتساب الزبون
-                    </a>
+                      <div className="flex items-center gap-2 flex-wrap min-w-0">
+                        <span className="font-mono font-bold" style={{ color: primaryColor }}>#{o.order_number}</span>
+                        <span className={`text-xs px-2 py-0.5 rounded-md border ${st.cls}`}>
+                          {st.label}
+                        </span>
+                        <span className="text-zinc-300 text-sm truncate">{o.customer_name}</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-emerald-400 font-mono font-bold text-sm">{o.total_syp} ل.س</span>
+                        <ChevronDown className={`w-4 h-4 text-zinc-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                      </div>
+                    </button>
+
+                    {isOpen && (
+                      <div className="p-4 pt-2 space-y-3 border-t border-zinc-800/80">
+                        <div className="text-xs text-zinc-500">
+                          {new Date(o.created_at).toLocaleString("ar-SY")}
+                        </div>
+
+                        <div className="text-sm text-zinc-300 space-y-1">
+                          <p className="flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.customer_name}</p>
+                          <p className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> <a href={`tel:${o.customer_phone}`} dir="ltr" className="hover:text-sky-400">{o.customer_phone}</a></p>
+                          {o.customer_address && <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.customer_address}</p>}
+                          {o.notes && <p className="flex items-center gap-1.5 text-zinc-400"><StickyNote className="w-3.5 h-3.5 text-zinc-500 shrink-0" /> {o.notes}</p>}
+                        </div>
+
+                        <ul className="text-sm bg-zinc-900/60 rounded-lg p-3 space-y-2">
+                          {(o.items || []).map((it: any, idx: number) => {
+                            const pr = products.find((x: any) => x.id === it.product_id);
+                            return (
+                              <li key={idx} className="flex items-center justify-between gap-2 text-zinc-300">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  {pr?.image_url ? (
+                                    <img src={pr.image_url} alt={it.name} className="w-9 h-9 rounded object-cover border border-zinc-800 shrink-0" />
+                                  ) : (
+                                    <div className="w-9 h-9 rounded bg-zinc-800 shrink-0" />
+                                  )}
+                                  <a
+                                    href={`/store/${slug}/product/${it.product_id}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="truncate hover:text-sky-400 underline decoration-zinc-700"
+                                  >
+                                    {it.name} × {it.quantity}
+                                  </a>
+                                </div>
+                                <span className="font-mono text-zinc-400 shrink-0">{it.total_syp} ل.س</span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+
+                        <div className="flex flex-wrap gap-2">
+                          {["new", "processing", "delivered", "cancelled"].filter((s) => s !== o.status).map((s) => (
+                            <button
+                              key={s}
+                              onClick={() => handleUpdateOrderStatus(o.id, s)}
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-emerald-400 hover:text-emerald-400 transition"
+                            >
+                              {ORDER_STATUS[s].label}
+                            </button>
+                          ))}
+                          <a
+                            href={`https://wa.me/${normalizeWhatsApp(o.customer_phone)}?text=${encodeURIComponent(
+                              `مرحباً ${o.customer_name}، بخصوص طلبك #${o.order_number} من ${store?.name || ""}:\n` +
+                              (o.items || []).map((it: any) => `• ${it.name} × ${it.quantity} = ${it.total_syp} ل.س`).join("\n") +
+                              `\nالإجمالي: ${o.total_syp} ل.س`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-950 hover:opacity-90 transition"
+                            style={{ backgroundColor: secondaryColor }}
+                          >
+                            واتساب الزبون
+                          </a>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -767,12 +786,12 @@ export default function StoreAdminPage() {
               placeholder="اسم القسم الجديد..."
               value={newCategoryName}
               onChange={(e) => setNewCategoryName(e.target.value)}
-              className="flex-grow bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
+              className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
             />
             <button
               disabled={loading}
               type="submit"
-              className="text-zinc-950 font-bold px-6 py-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50"
+              className="shrink-0 whitespace-nowrap text-zinc-950 font-bold px-5 py-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50"
               style={{ backgroundColor: primaryColor }}
             >
               إضافة
