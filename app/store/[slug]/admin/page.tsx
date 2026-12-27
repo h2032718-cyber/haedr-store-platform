@@ -381,7 +381,7 @@ export default function StoreAdminPage() {
 
   if (loadingPage) {
     return (
-      <div
+      <div data-store-root
         className="min-h-screen flex flex-col items-center justify-center gap-3 font-sans"
         dir="rtl"
         style={{ backgroundColor }}
@@ -394,7 +394,7 @@ export default function StoreAdminPage() {
 
   if (authError === "not_found") {
     return (
-      <div
+      <div data-store-root
         className="min-h-screen text-zinc-50 flex flex-col items-center justify-center p-6 text-center font-sans"
         dir="rtl"
         style={{ backgroundColor }}
@@ -413,7 +413,7 @@ export default function StoreAdminPage() {
 
   if (authError === "unauthorized") {
     return (
-      <div
+      <div data-store-root
         className="min-h-screen text-zinc-50 flex flex-col items-center justify-center p-6 text-center font-sans"
         dir="rtl"
         style={{ backgroundColor: "#09090b" }}
@@ -433,7 +433,7 @@ export default function StoreAdminPage() {
   if (!store) return null;
 
   return (
-    <div
+    <div data-store-root
       className="min-h-screen text-zinc-50 p-4 md:p-8 font-sans"
       dir="rtl"
       style={{ backgroundColor }}

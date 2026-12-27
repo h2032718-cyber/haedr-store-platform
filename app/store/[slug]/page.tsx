@@ -86,7 +86,7 @@ export default async function StorePage({
   const visitorCount = (store.total_visitors || 0) + 1;
 
   return (
-    <div
+    <div data-store-root
       className="min-h-screen text-zinc-50 font-sans pb-20"
       dir="rtl"
       style={{ backgroundColor }}

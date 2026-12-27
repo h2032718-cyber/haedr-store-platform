@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import ThemeProvider from "@/components/ThemeProvider";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const arabicFont = IBM_Plex_Sans_Arabic({
   variable: "--font-arabic",
@@ -18,18 +20,29 @@ const monoFont = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "HAEDR Store Platform | منصة المتاجر",
-  description: "منصة متاجر إلكترونية متعددة المستأجرين للتجار في سوريا",
+  description: "منصة متعددة المستأجرين لإنشاء وإدارة المتاجر الإلكترونية في سوريا",
 };
+
+const themeScript = `
+  try {
+    var t = localStorage.getItem("haedr-theme");
+    if (t === "light") document.documentElement.classList.add("light");
+  } catch (e) {}
+`;
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className={`${arabicFont.variable} ${monoFont.variable} font-sans antialiased`}>
-        {children}
+        <ThemeProvider>
+          {children}
+          <ThemeToggle />
+        </ThemeProvider>
       </body>
     </html>
   );
