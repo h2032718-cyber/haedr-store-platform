@@ -154,13 +154,17 @@ export default function StoreAdminPage() {
           return;
         }
 
-        const isOwner = storeData.owner_user_id
-
-          ? storeData.owner_user_id === user.id
-
-          : storeData.owner_email?.toLowerCase() === user.email.toLowerCase();
-
+        const emailMatches = !!storeData.owner_email && storeData.owner_email.toLowerCase() === user.email.toLowerCase();
+        const idMatches = !!storeData.owner_user_id && storeData.owner_user_id === user.id;
+        const isOwner = idMatches || emailMatches;
+        let isSuperAdmin = false;
         if (!isOwner) {
+          try {
+            const { data: roleData } = await supabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle();
+            isSuperAdmin = roleData?.role === "super_admin";
+          } catch {}
+        }
+        if (!isOwner && !isSuperAdmin) {
           setAuthError("unauthorized");
           setErrorMessage("غير مصرح لك بالوصول إلى لوحة تحكم هذا المتجر.");
           setLoadingPage(false);
