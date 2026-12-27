@@ -63,7 +63,17 @@ export default function SuperAdminPage() {
         if (user && user.email) {
           setCurrentEmail(user.email);
           const email = user.email.toLowerCase();
-          if (email === "haedrsoleman992@gmail.com") {
+        let isSuperAdmin = false;
+        try {
+          const { data: roleData } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", user.id)
+            .maybeSingle();
+          isSuperAdmin = roleData?.role === "super_admin";
+        } catch {}
+        if (!isSuperAdmin && email === "haedrsoleman992@gmail.com") isSuperAdmin = true;
+          if (isSuperAdmin) {
             setStatus("authorized");
             await fetchStores();
             await fetchSettings();

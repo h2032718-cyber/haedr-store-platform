@@ -39,7 +39,17 @@ export default function LoginPage() {
       const safeNext = nextRaw && nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : null;
 
     // Super Admin → /super-admin
-    if (loggedInEmail === "haedrsoleman992@gmail.com") {
+    let isSuperAdmin = false;
+      try {
+        const { data: roleData } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", data.user.id)
+          .maybeSingle();
+        isSuperAdmin = roleData?.role === "super_admin";
+      } catch {}
+      if (!isSuperAdmin && loggedInEmail === "haedrsoleman992@gmail.com") isSuperAdmin = true;
+      if (isSuperAdmin) {
       window.location.replace(safeNext && safeNext.startsWith("/super-admin") ? safeNext : "/super-admin");
       return;
     }
@@ -49,7 +59,7 @@ export default function LoginPage() {
       const { data: storeData } = await supabase
         .from("stores")
         .select("slug")
-        .eq("owner_email", loggedInEmail)
+        .or(`owner_user_id.eq.${data.user.id},owner_email.eq.${loggedInEmail}`)
         .maybeSingle();
 
       const ownAdmin = storeData?.slug ? `/store/${storeData.slug}/admin` : "/admin";

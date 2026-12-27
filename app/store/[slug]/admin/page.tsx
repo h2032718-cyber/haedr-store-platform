@@ -152,7 +152,13 @@ export default function StoreAdminPage() {
           return;
         }
 
-        if (storeData.owner_email?.toLowerCase() !== user.email.toLowerCase()) {
+        const isOwner = storeData.owner_user_id
+
+          ? storeData.owner_user_id === user.id
+
+          : storeData.owner_email?.toLowerCase() === user.email.toLowerCase();
+
+        if (!isOwner) {
           setAuthError("unauthorized");
           setErrorMessage("غير مصرح لك بالوصول إلى لوحة تحكم هذا المتجر.");
           setLoadingPage(false);
