@@ -34,9 +34,13 @@ export default function LoginPage() {
 
     const loggedInEmail = data.user.email.toLowerCase();
 
+      const params = new URLSearchParams(window.location.search);
+      const nextRaw = params.get("next");
+      const safeNext = nextRaw && nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : null;
+
     // Super Admin → /super-admin
     if (loggedInEmail === "haedrsoleman992@gmail.com") {
-      window.location.replace("/super-admin");
+      window.location.replace(safeNext && safeNext.startsWith("/super-admin") ? safeNext : "/super-admin");
       return;
     }
 
@@ -48,12 +52,9 @@ export default function LoginPage() {
         .eq("owner_email", loggedInEmail)
         .maybeSingle();
 
-      if (storeData?.slug) {
-        window.location.replace(`/store/${storeData.slug}/admin`);
-      } else {
-        // لا يوجد متجر مرتبط → /admin يعرض رسالة الخطأ
-        window.location.replace("/admin");
-      }
+      const ownAdmin = storeData?.slug ? `/store/${storeData.slug}/admin` : "/admin";
+        const target = safeNext && (safeNext === ownAdmin || safeNext === "/admin" || (storeData?.slug && safeNext.startsWith(`/store/${storeData.slug}/admin`))) ? safeNext : ownAdmin;
+        window.location.replace(target);
     } catch (err) {
       console.error("Store lookup error:", err);
       setError("حدث خطأ أثناء تحميل المتجر، حاول مرة أخرى");

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShoppingBag, MessageCircle, Store, ShieldCheck, Headphones, Zap } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabaseServer as supabase } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 

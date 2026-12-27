@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabaseServer as supabase } from "@/lib/supabase-server";
 import CartProvider from "@/components/CartProvider";
 
 export const dynamic = "force-dynamic";

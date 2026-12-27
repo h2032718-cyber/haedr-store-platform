@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Eye, Store, Send, Megaphone, Circle } from "lucide-react";
 import FacebookIcon from "@/components/FacebookIcon";
-import { supabase } from "@/lib/supabase";
+import { supabaseServer as supabase } from "@/lib/supabase-server";
 import ChatWidget from "@/components/ChatWidget";
 import ProductList from "@/components/ProductList";
 import VisitorTracker from "@/components/VisitorTracker";
