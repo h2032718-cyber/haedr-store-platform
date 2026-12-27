@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { MessageCircle, X, Send, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { normalizeWhatsApp } from "@/lib/phone";
 
 type Msg = { text: string; sender: "bot" | "user"; waLink?: string };
 
@@ -96,7 +97,7 @@ export default function ChatWidget({
           const waMessage = encodeURIComponent(
             `مرحباً، أرغب بالاستفسار عن: ${userMsg}`
           );
-          const waLink = `https://wa.me/${whatsapp}?text=${waMessage}`;
+          const waLink = `https://wa.me/${normalizeWhatsApp(whatsapp)}?text=${waMessage}`;
           setMessages((prev) => [
             ...prev,
             {
