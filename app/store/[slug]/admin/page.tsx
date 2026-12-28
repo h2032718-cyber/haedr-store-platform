@@ -1,4 +1,5 @@
 "use client";
+import ThemeToggle from "@/components/ThemeToggle";
 import { normalizeWhatsApp } from "@/lib/phone";
 import { ClipboardList, User, Phone, MapPin, StickyNote, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -468,7 +469,8 @@ export default function StoreAdminPage() {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Link
+            <ThemeToggle />
+<Link
               href={`/store/${slug}`}
               target="_blank"
               className="p-2.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 hover:bg-zinc-700 transition"

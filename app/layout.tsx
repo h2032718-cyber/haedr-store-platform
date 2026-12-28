@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import ThemeProvider from "@/components/ThemeProvider";
-import ThemeToggle from "@/components/ThemeToggle";
+import UIProvider from "@/components/UIProvider";
 
 const arabicFont = IBM_Plex_Sans_Arabic({
   variable: "--font-arabic",
@@ -40,9 +40,11 @@ export default function RootLayout({
       </head>
       <body className={`${arabicFont.variable} ${monoFont.variable} font-sans antialiased`}>
         <ThemeProvider>
-          {children}
-          <ThemeToggle />
-        </ThemeProvider>
+          
+          <UIProvider>
+            {children}
+          </UIProvider>
+</ThemeProvider>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 "use client";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -271,6 +272,7 @@ export default function SuperAdminPage() {
               <p className="text-zinc-400 text-sm mt-0.5" dir="ltr">{currentEmail}</p>
             </div>
           </div>
+          <ThemeToggle />
         </div>
 
         {/* Hero Settings */}

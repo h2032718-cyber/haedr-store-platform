@@ -1,4 +1,5 @@
 "use client";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -145,7 +146,7 @@ export default function ProductDetailsPage() {
   return (
     <div className="min-h-screen text-zinc-50 font-sans pb-32" dir="rtl" data-store-root style={{ backgroundColor }}>
       {/* Top bar */}
-      <div className="p-4 max-w-3xl mx-auto">
+      <div className="p-4 max-w-3xl mx-auto flex justify-between items-start gap-3">
         <Link
           href={`/store/${slug}`}
           className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-white transition-colors text-sm"
@@ -153,6 +154,7 @@ export default function ProductDetailsPage() {
           <ArrowRight className="w-4 h-4" />
           العودة للمتجر
         </Link>
+        <ThemeToggle />
       </div>
 
       {/* Product Image */}

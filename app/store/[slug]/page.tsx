@@ -1,3 +1,4 @@
+import ThemeToggle from "@/components/ThemeToggle";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Eye, Store, Send, Megaphone, Circle } from "lucide-react";
@@ -94,6 +95,7 @@ export default async function StorePage({
       <VisitorTracker slug={slug} />
 
       <header className="relative overflow-hidden">
+        <div className="absolute top-4 left-4 z-10"><ThemeToggle /></div>
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
           style={{
