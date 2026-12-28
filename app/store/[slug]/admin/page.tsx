@@ -1,5 +1,6 @@
 "use client";
 import ThemeToggle from "@/components/ThemeToggle";
+import { useUI } from "@/components/UIProvider";
 import { normalizeWhatsApp } from "@/lib/phone";
 import { ClipboardList, User, Phone, MapPin, StickyNote, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -50,6 +51,7 @@ export default function StoreAdminPage() {
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const ui = useUI();
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersError, setOrdersError] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
@@ -317,13 +319,13 @@ export default function StoreAdminPage() {
   };
 
   const handleDeleteProduct = async (id: string) => {
-    if (!confirm("هل أنت متأكد من الحذف؟") || !store) return;
+    if (!(await ui.confirm({ message: "هل أنت متأكد من الحذف؟", danger: true, confirmText: "حذف" })) || !store) return;
     const { error } = await supabase
       .from("products")
       .delete()
       .eq("id", id)
       .eq("store_id", store.id);
-    if (error) alert("خطأ: " + error.message);
+    if (error) ui.error("خطأ: " + error.message);
     await fetchData(store.id);
   };
 
@@ -334,7 +336,7 @@ export default function StoreAdminPage() {
     const { error } = await supabase
       .from("categories")
       .insert({ store_id: store.id, name: newCategoryName.trim() });
-    if (error) alert("خطأ: " + error.message);
+    if (error) ui.error("خطأ: " + error.message);
     else {
       setNewCategoryName("");
       await fetchData(store.id);
@@ -343,13 +345,13 @@ export default function StoreAdminPage() {
   };
 
   const handleDeleteCategory = async (id: string) => {
-    if (!confirm("هل أنت متأكد من الحذف؟") || !store) return;
+    if (!(await ui.confirm({ message: "هل أنت متأكد من الحذف؟", danger: true, confirmText: "حذف" })) || !store) return;
     const { error } = await supabase
       .from("categories")
       .delete()
       .eq("id", id)
       .eq("store_id", store.id);
-    if (error) alert("خطأ: " + error.message);
+    if (error) ui.error("خطأ: " + error.message);
     await fetchData(store.id);
   };
 
@@ -360,7 +362,7 @@ export default function StoreAdminPage() {
     const { error } = await supabase
       .from("faqs")
       .insert({ store_id: store.id, question: faqQuestion, answer: faqAnswer });
-    if (error) alert("خطأ: " + error.message);
+    if (error) ui.error("خطأ: " + error.message);
     else {
       setFaqQuestion("");
       setFaqAnswer("");
@@ -370,13 +372,13 @@ export default function StoreAdminPage() {
   };
 
   const handleDeleteFaq = async (id: string) => {
-    if (!confirm("هل أنت متأكد من الحذف؟") || !store) return;
+    if (!(await ui.confirm({ message: "هل أنت متأكد من الحذف؟", danger: true, confirmText: "حذف" })) || !store) return;
     const { error } = await supabase
       .from("faqs")
       .delete()
       .eq("id", id)
       .eq("store_id", store.id);
-    if (error) alert("خطأ: " + error.message);
+    if (error) ui.error("خطأ: " + error.message);
     await fetchData(store.id);
   };
 
