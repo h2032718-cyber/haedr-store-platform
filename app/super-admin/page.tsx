@@ -7,6 +7,7 @@ import {
   Loader2, AlertCircle, X
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { validateImageFile } from "@/lib/validateImage";
 
 export default function SuperAdminPage() {
   const [status, setStatus] = useState<"loading" | "authorized" | "unauthorized">("loading");
@@ -99,6 +100,12 @@ export default function SuperAdminPage() {
     let imageUrl = currentHeroImage;
 
     if (heroImageFile) {
+      const imgErr = validateImageFile(heroImageFile);
+      if (imgErr) {
+        setSettingsMessage("❌ " + imgErr);
+        setLoadingSettings(false);
+        return;
+      }
       const fileExt = heroImageFile.name.split(".").pop();
       const fileName = `hero-${Date.now()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage
@@ -179,6 +186,12 @@ export default function SuperAdminPage() {
     let logoUrl = editingStore ? editingStore.logo_url : "";
 
     if (logoFile) {
+      const imgErr = validateImageFile(logoFile);
+      if (imgErr) {
+        setMessage("❌ " + imgErr);
+        setLoadingForm(false);
+        return;
+      }
       const fileExt = logoFile.name.split(".").pop();
       const fileName = `logo-${Date.now()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage

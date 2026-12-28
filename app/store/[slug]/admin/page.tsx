@@ -1,6 +1,7 @@
 "use client";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useUI } from "@/components/UIProvider";
+import { validateImageFile } from "@/lib/validateImage";
 import { normalizeWhatsApp } from "@/lib/phone";
 import { ClipboardList, User, Phone, MapPin, StickyNote, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -258,6 +259,13 @@ export default function StoreAdminPage() {
     let imageUrl = editingProduct ? editingProduct.image_url : "";
 
     if (imageFile) {
+      const imgErr = validateImageFile(imageFile);
+      if (imgErr) {
+        ui.error(imgErr);
+        setMessage(imgErr);
+        setLoading(false);
+        return;
+      }
       const fileExt = imageFile.name.split(".").pop();
       const fileName = `${Date.now()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage
