@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { MessageCircle, X, Send, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { normalizeAr } from "@/lib/arabic";
 import { normalizeWhatsApp } from "@/lib/phone";
 
 type Msg = { text: string; sender: "bot" | "user"; waLink?: string };
@@ -74,13 +75,20 @@ export default function ChatWidget({
       let bestMatch: any = null;
 
       if (allFaqs) {
-        const userWords = userMsg.split(" ");
+        const userNorm = normalizeAr(userMsg);
+        const userWords = userNorm.split(" ").filter((w: string) => w.length > 0);
         for (const faq of allFaqs) {
-          const faqWords = faq.question.split(" ");
+          const qNorm = normalizeAr(faq.question || "");
+          if (!qNorm) continue;
+          if (qNorm.length >= 3 && (qNorm.includes(userNorm) || userNorm.includes(qNorm))) {
+            bestMatch = faq;
+            break;
+          }
+          const faqWords = qNorm.split(" ").filter((w: string) => w.length > 0);
           const matchCount = userWords.filter((w: string) =>
             faqWords.includes(w)
           ).length;
-          if (matchCount > 1) {
+          if (matchCount > 1 || (faqWords.length === 1 && matchCount === 1)) {
             bestMatch = faq;
             break;
           }
