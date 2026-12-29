@@ -49,6 +49,7 @@ export default async function StorePage({
     .eq("slug", slug)
     .maybeSingle();
 
+  if (!store) notFound();
   if (store.subscription_status === "suspended") {
     return (
       <div data-store-root dir="rtl" className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col items-center justify-center p-6 text-center font-sans">
@@ -71,7 +72,6 @@ export default async function StorePage({
     );
   }
 
-  if (!store) notFound();
 
   let productsQuery = supabase
     .from("products")
