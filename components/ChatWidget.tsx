@@ -235,11 +235,12 @@ export default function ChatWidget({
             <button
               type="submit"
               disabled={loading}
-              className="text-zinc-950 px-4 rounded-xl font-bold hover:opacity-90 transition disabled:opacity-50 flex items-center justify-center"
+              className="shrink-0 whitespace-nowrap text-zinc-950 px-3 rounded-xl font-bold hover:opacity-90 transition disabled:opacity-50 flex items-center justify-center gap-1.5"
               style={{ backgroundColor: primaryColor }}
               aria-label="إرسال"
             >
               <Send className="w-4 h-4" />
+              <span className="text-sm">إرسال</span>
             </button>
           </form>
         </div>
