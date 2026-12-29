@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShoppingBag, MessageCircle, Store, ShieldCheck, Headphones, Zap } from "lucide-react";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -42,12 +43,15 @@ export default async function LandingPage() {
             </div>
             <span className="text-lg font-bold tracking-tight">HAEDR Store Platform</span>
           </div>
+          <div className="flex items-center gap-2">
           <Link
             href="/login"
             className="border border-zinc-700 text-zinc-200 font-semibold px-5 py-2 rounded-lg hover:border-sky-400 hover:text-sky-400 transition-colors text-sm"
           >
             دخول الإدارة
           </Link>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

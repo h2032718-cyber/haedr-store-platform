@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Store, ShoppingBag, Search, X, ChevronRight, ChevronLeft } from "lucide-react";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,7 @@ export default async function StoresDirectory({
               <p className="text-zinc-400 text-sm mt-0.5">اكتشف جميع المتاجر المتاحة على منصة HAEDR</p>
             </div>
           </div>
+          <div className="flex items-center gap-3">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-sky-400 transition-colors text-sm font-medium"
@@ -69,6 +71,8 @@ export default async function StoresDirectory({
             <ArrowRight className="w-4 h-4" />
             العودة للرئيسية
           </Link>
+            <ThemeToggle />
+          </div>
         </div>
 
         {/* Search */}

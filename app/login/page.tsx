@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { LogIn, ShieldCheck, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -75,13 +76,16 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-50 flex items-center justify-center p-4 font-sans" dir="rtl">
       <div className="w-full max-w-md">
+        <div className="flex items-center justify-between mb-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-sky-400 transition-colors text-sm mb-6"
+          className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-sky-400 transition-colors text-sm"
         >
           <ArrowRight className="w-4 h-4" />
           العودة للرئيسية
         </Link>
+          <ThemeToggle />
+        </div>
 
         <div className="bg-zinc-900 p-8 rounded-2xl shadow-xl border border-zinc-800">
           <div className="flex flex-col items-center text-center mb-8">
