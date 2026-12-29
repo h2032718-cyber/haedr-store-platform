@@ -2,7 +2,7 @@
 import ThemeToggle from "@/components/ThemeToggle";
 import { useUI } from "@/components/UIProvider";
 import { validateImageFile } from "@/lib/validateImage";
-import { DAY_KEYS, DAY_LABELS, defaultWorkingHours, normalizeWorkingHours, type WorkingHours, type DayKey, type DayHours } from "@/lib/hours";
+import { DAY_KEYS, DAY_LABELS, defaultWorkingHours, normalizeWorkingHours, formatTime12, type WorkingHours, type DayKey, type DayHours } from "@/lib/hours";
 import { normalizeWhatsApp } from "@/lib/phone";
 import { ClipboardList, User, Phone, MapPin, StickyNote, ChevronDown , Clock } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -1187,6 +1187,9 @@ export default function StoreAdminPage() {
                     onChange={(e) => updateDay(dk, { to: e.target.value })}
                     className="bg-zinc-900 border border-zinc-800 rounded-md px-2 py-1 text-xs text-zinc-100 disabled:opacity-40"
                   />
+                  {d.open && (
+                    <span className="text-[10px] text-zinc-500 font-mono" dir="ltr">({formatTime12(d.from)} — {formatTime12(d.to)})</span>
+                  )}
                 </div>
               );
             })}

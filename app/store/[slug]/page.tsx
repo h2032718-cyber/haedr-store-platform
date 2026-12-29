@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Eye, Store, Send, Megaphone, Circle, AlertCircle } from "lucide-react";
 import FacebookIcon from "@/components/FacebookIcon";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
-import { DAY_KEYS, DAY_LABELS, isStoreOpenNow } from "@/lib/hours";
+import { DAY_KEYS, DAY_LABELS, isStoreOpenNow, formatTime12 } from "@/lib/hours";
 import ChatWidget from "@/components/ChatWidget";
 import ProductList from "@/components/ProductList";
 import VisitorTracker from "@/components/VisitorTracker";
@@ -154,7 +154,7 @@ export default async function StorePage({
                       return (
                         <div key={dk} className="flex justify-between gap-4">
                           <span>{DAY_LABELS[dk]}</span>
-                          <span dir="ltr">{d && d.open ? `${d.from} – ${d.to}` : "مغلق"}</span>
+                          <span dir="ltr">{d && d.open ? `${formatTime12(d.from)} – ${formatTime12(d.to)}` : "مغلق"}</span>
                         </div>
                       );
                     })}

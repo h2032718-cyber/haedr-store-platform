@@ -52,7 +52,7 @@ export function getNowInDamascus(): { dayKey: DayKey; minutes: number } {
       weekday: "short",
       hour: "2-digit",
       minute: "2-digit",
-      hour12: false,
+      hourCycle: "h23",
     });
     const parts = fmt.formatToParts(new Date());
     const wd = parts.find((p) => p.type === "weekday")?.value || "Sun";
@@ -77,3 +77,16 @@ export function isStoreOpenNow(hours: WorkingHours | null | undefined, enabled: 
   if (to > from) return { open: minutes >= from && minutes < to };
   return { open: minutes >= from || minutes < to };
 }
+
+export function formatTime12(t: string): string {
+  const [hStr, mStr] = (t || "0:0").split(":");
+  let h = parseInt(hStr, 10) || 0;
+  const m = parseInt(mStr, 10) || 0;
+  if (h < 0) h = 0;
+  if (h > 23) h = h % 24;
+  const suffix = h < 12 ? "صباحاً" : "مساءً";
+  let h12 = h % 12;
+  if (h12 === 0) h12 = 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+}
+
