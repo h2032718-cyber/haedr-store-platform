@@ -131,3 +131,11 @@ html.light ::-webkit-scrollbar-thumb { background: #d4d4d8; }
 html.light ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
 
 html.light [data-store-root] { background-color: #fafafa !important; color: #09090b !important; }
+
+/* Ensure gradient-clipped text is readable in light mode */
+html.light .bg-clip-text {
+  background-image: linear-gradient(to left, #09090b 0%, #52525b 100%) !important;
+}
+
+/* Extra hover safety for borders on light bg */
+html.light .hover\:border-white:hover { border-color: #09090b !important; }
