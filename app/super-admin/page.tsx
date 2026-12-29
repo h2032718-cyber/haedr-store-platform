@@ -4,10 +4,12 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Crown, Store, Palette, Globe, LogOut, Pencil, ExternalLink,
-  Loader2, AlertCircle, X
+  Loader2, AlertCircle, X, RefreshCw, Ban, CheckCircle2, Bell, Calendar, Clock
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { validateImageFile } from "@/lib/validateImage";
+import { useUI } from "@/components/UIProvider";
+import { normalizeWhatsApp } from "@/lib/phone";
 
 export default function SuperAdminPage() {
   const [status, setStatus] = useState<"loading" | "authorized" | "unauthorized">("loading");
@@ -36,6 +38,8 @@ export default function SuperAdminPage() {
   const [currentHeroImage, setCurrentHeroImage] = useState("");
   const [settingsMessage, setSettingsMessage] = useState("");
   const [loadingSettings, setLoadingSettings] = useState(false);
+  const ui = useUI();
+  const [subBusy, setSubBusy] = useState<Record<string, boolean>>({});
 
   const fetchStores = async () => {
     const { data } = await supabase
@@ -57,6 +61,131 @@ export default function SuperAdminPage() {
       setCurrentHeroImage(data.hero_image_url || "");
     }
   };
+
+  const getDaysLeft = (dateStr: string | null | undefined): number | null => {
+    if (!dateStr) return null;
+    const end = new Date(dateStr + "T23:59:59");
+    const now = new Date();
+    return Math.floor((end.getTime() - now.getTime()) / 86400000);
+  };
+
+  const formatDate = (d: Date): string => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + dd;
+  };
+
+  const handleRenewStore = async (store: any, days: number = 30) => {
+    setSubBusy((p) => ({ ...p, [store.id]: true }));
+    try {
+      const prevEnd = store.subscription_end;
+      const now = new Date();
+      let startFrom = now;
+      if (prevEnd) {
+        const prevDate = new Date(prevEnd + "T00:00:00");
+        if (prevDate > now) startFrom = prevDate;
+      }
+      const newEnd = new Date(startFrom);
+      newEnd.setDate(newEnd.getDate() + days);
+      const newEndStr = formatDate(newEnd);
+
+      const { error: updErr } = await supabase
+        .from("stores")
+        .update({ subscription_end: newEndStr, subscription_status: "active" })
+        .eq("id", store.id);
+      if (updErr) throw updErr;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("subscription_history").insert({
+        store_id: store.id,
+        action: "renewed",
+        days_added: days,
+        previous_end: prevEnd || null,
+        new_end: newEndStr,
+        performed_by: user?.id || null,
+      });
+
+      ui.success("تم تجديد اشتراك متجر \"" + store.name + "\" حتى " + newEndStr);
+      await fetchStores();
+    } catch (e: any) {
+      ui.error("فشل التجديد: " + (e?.message || "خطأ غير معروف"));
+    } finally {
+      setSubBusy((p) => ({ ...p, [store.id]: false }));
+    }
+  };
+
+  const handleSuspendStore = async (store: any) => {
+    const ok = await ui.confirm({
+      title: "إيقاف المتجر",
+      message: "هل أنت متأكد من إيقاف متجر \"" + store.name + "\"؟ لن يتمكن الزبائن من الطلب حتى إعادة التفعيل.",
+      confirmText: "إيقاف",
+      danger: true,
+    });
+    if (!ok) return;
+    setSubBusy((p) => ({ ...p, [store.id]: true }));
+    try {
+      const { error } = await supabase
+        .from("stores")
+        .update({ subscription_status: "suspended" })
+        .eq("id", store.id);
+      if (error) throw error;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("subscription_history").insert({
+        store_id: store.id,
+        action: "suspended",
+        performed_by: user?.id || null,
+      });
+
+      ui.success("تم إيقاف متجر \"" + store.name + "\"");
+      await fetchStores();
+    } catch (e: any) {
+      ui.error("فشل الإيقاف: " + (e?.message || "خطأ غير معروف"));
+    } finally {
+      setSubBusy((p) => ({ ...p, [store.id]: false }));
+    }
+  };
+
+  const handleActivateStore = async (store: any) => {
+    setSubBusy((p) => ({ ...p, [store.id]: true }));
+    try {
+      const { error } = await supabase
+        .from("stores")
+        .update({ subscription_status: "active" })
+        .eq("id", store.id);
+      if (error) throw error;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("subscription_history").insert({
+        store_id: store.id,
+        action: "activated",
+        performed_by: user?.id || null,
+      });
+
+      ui.success("تم تفعيل متجر \"" + store.name + "\"");
+      await fetchStores();
+    } catch (e: any) {
+      ui.error("فشل التفعيل: " + (e?.message || "خطأ غير معروف"));
+    } finally {
+      setSubBusy((p) => ({ ...p, [store.id]: false }));
+    }
+  };
+
+  const handleRemindWhatsApp = (store: any) => {
+    const phone = normalizeWhatsApp(store.owner_whatsapp);
+    if (!phone) {
+      ui.error("لا يوجد رقم واتساب لهذا المتجر");
+      return;
+    }
+    const endDate = store.subscription_end || "";
+    const daysLeft = getDaysLeft(store.subscription_end);
+    const msg = daysLeft !== null && daysLeft >= 0
+      ? "مرحباً " + store.name + " 👋\nنود تذكيركم بأن اشتراك متجركم في منصة HAEDR سينتهي بتاريخ " + endDate + " (متبقي " + daysLeft + " يوم).\nيرجى التجديد لضمان استمرار عمل المتجر دون انقطاع.\nشكراً لثقتكم 🌟"
+      : "مرحباً " + store.name + " 👋\nانتهى اشتراك متجركم في منصة HAEDR بتاريخ " + endDate + ".\nيرجى التجديد لاستعادة عمل المتجر.\nشكراً 🌟";
+    window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(msg), "_blank");
+  };
+
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -515,63 +644,168 @@ export default function SuperAdminPage() {
           </form>
         </div>
 
+        {/* Subscription Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-center">
+            <p className="text-2xl font-bold font-mono text-emerald-400">
+              {stores.filter((s) => s.subscription_status === "active" && ((getDaysLeft(s.subscription_end) ?? 0) > 7)).length}
+            </p>
+            <p className="text-xs text-zinc-400 mt-1">نشط</p>
+          </div>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-center">
+            <p className="text-2xl font-bold font-mono text-amber-400">
+              {stores.filter((s) => {
+                if (s.subscription_status === "suspended") return false;
+                const d = getDaysLeft(s.subscription_end);
+                return d !== null && d >= 0 && d <= 7;
+              }).length}
+            </p>
+            <p className="text-xs text-zinc-400 mt-1">قرب الانتهاء</p>
+          </div>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-center">
+            <p className="text-2xl font-bold font-mono text-rose-400">
+              {stores.filter((s) => s.subscription_status !== "suspended" && ((getDaysLeft(s.subscription_end) ?? 0) < 0)).length}
+            </p>
+            <p className="text-xs text-zinc-400 mt-1">منتهي</p>
+          </div>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-center">
+            <p className="text-2xl font-bold font-mono text-rose-400">
+              {stores.filter((s) => s.subscription_status === "suspended").length}
+            </p>
+            <p className="text-xs text-zinc-400 mt-1">موقوف</p>
+          </div>
+        </div>
+
         {/* Stores List */}
         <div className="bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-emerald-400">
             <Globe className="w-5 h-5" />
-            المتاجر الحالية
+            المتاجر المسجلة
             <span className="text-xs bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-mono">
               {stores.length}
             </span>
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {stores.map((store) => (
-              <div
-                key={store.id}
-                className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  {store.logo_url ? (
-                    <img
-                      src={store.logo_url}
-                      alt="logo"
-                      className="w-12 h-12 rounded-full object-cover border-2 shrink-0"
-                      style={{ borderColor: store.primary_color || "#38bdf8" }}
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
-                      <Store className="w-5 h-5 text-zinc-500" />
+            {stores.map((store) => {
+              const daysLeft = getDaysLeft(store.subscription_end);
+              const isSuspended = store.subscription_status === "suspended";
+              const isExpired = !isSuspended && daysLeft !== null && daysLeft < 0;
+              const isExpiringSoon = !isSuspended && daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
+              const isBusy = !!subBusy[store.id];
+              return (
+                <div
+                  key={store.id}
+                  className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {store.logo_url ? (
+                        <img
+                          src={store.logo_url}
+                          alt="logo"
+                          className="w-12 h-12 rounded-full object-cover border-2 shrink-0"
+                          style={{ borderColor: store.primary_color || "#38bdf8" }}
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
+                          <Store className="w-5 h-5 text-zinc-500" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <h3 className="font-semibold truncate">{store.name}</h3>
+                        <p className="text-xs text-zinc-400 truncate" dir="ltr">/{store.slug}</p>
+                      </div>
                     </div>
-                  )}
-                  <div className="min-w-0">
-                    <h3 className="font-semibold truncate">{store.name}</h3>
-                    <p className="text-xs text-zinc-400 truncate" dir="ltr">/{store.slug}</p>
+                    <div className="flex gap-2 items-center shrink-0">
+                      <Link
+                        href={`/store/${store.slug}`}
+                        target="_blank"
+                        className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sky-400 hover:border-sky-400/50 transition-colors"
+                        title="زيارة"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </Link>
+                      <button
+                        onClick={() => handleEditClick(store)}
+                        className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-amber-400 hover:border-amber-400/50 transition-colors"
+                        title="تعديل"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap text-xs">
+                    {isSuspended ? (
+                      <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/40 flex items-center gap-1">
+                        <Ban className="w-3 h-3" /> موقوف
+                      </span>
+                    ) : isExpired ? (
+                      <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/40 flex items-center gap-1">
+                        <Clock className="w-3 h-3" /> منتهي منذ {Math.abs(daysLeft ?? 0)} يوم
+                      </span>
+                    ) : isExpiringSoon ? (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/40 flex items-center gap-1">
+                        <Clock className="w-3 h-3" /> {daysLeft === 0 ? "ينتهي اليوم" : "متبقي " + daysLeft + " يوم"}
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" /> نشط
+                      </span>
+                    )}
+                    <span className="text-zinc-500 font-mono flex items-center gap-1" dir="ltr">
+                      <Calendar className="w-3 h-3" />
+                      {store.subscription_end || "—"}
+                    </span>
+                  </div>
+
+                  <div className="flex gap-2 flex-wrap">
+                    <button
+                      onClick={() => handleRenewStore(store)}
+                      disabled={isBusy}
+                      className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-400 text-xs font-semibold hover:bg-sky-500/25 transition disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isBusy ? "animate-spin" : ""}`} />
+                      تجديد 30 يوم
+                    </button>
+                    {isSuspended ? (
+                      <button
+                        onClick={() => handleActivateStore(store)}
+                        disabled={isBusy}
+                        className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/25 transition disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        تفعيل
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => handleSuspendStore(store)}
+                        disabled={isBusy}
+                        className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-400 text-xs font-semibold hover:bg-rose-500/25 transition disabled:opacity-50"
+                      >
+                        <Ban className="w-3.5 h-3.5" />
+                        إيقاف
+                      </button>
+                    )}
+                    <button
+                      onClick={() => handleRemindWhatsApp(store)}
+                      className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition"
+                    >
+                      <Bell className="w-3.5 h-3.5" />
+                      تذكير واتساب
+                    </button>
                   </div>
                 </div>
-                <div className="flex gap-2 items-center shrink-0">
-                  <Link
-                    href={`/store/${store.slug}`}
-                    target="_blank"
-                    className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sky-400 hover:border-sky-400/50 transition-colors"
-                    title="زيارة"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                  </Link>
-                  <button
-                    onClick={() => handleEditClick(store)}
-                    className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-amber-400 hover:border-amber-400/50 transition-colors"
-                    title="تعديل"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
             {stores.length === 0 && (
-              <p className="col-span-full text-zinc-500 text-sm text-center py-6">لا توجد متاجر بعد.</p>
+              <p className="col-span-full text-zinc-500 text-sm text-center py-6">
+                لا يوجد متاجر مسجلة بعد.
+              </p>
             )}
           </div>
         </div>
+
 
         {/* Logout */}
         <div className="flex justify-center pb-4">
