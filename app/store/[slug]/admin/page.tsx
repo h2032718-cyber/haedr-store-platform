@@ -2,8 +2,9 @@
 import ThemeToggle from "@/components/ThemeToggle";
 import { useUI } from "@/components/UIProvider";
 import { validateImageFile } from "@/lib/validateImage";
+import { DAY_KEYS, DAY_LABELS, defaultWorkingHours, normalizeWorkingHours, type WorkingHours, type DayKey, type DayHours } from "@/lib/hours";
 import { normalizeWhatsApp } from "@/lib/phone";
-import { ClipboardList, User, Phone, MapPin, StickyNote, ChevronDown } from "lucide-react";
+import { ClipboardList, User, Phone, MapPin, StickyNote, ChevronDown , Clock } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -53,6 +54,36 @@ export default function StoreAdminPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const ui = useUI();
+  const [hoursEnabled, setHoursEnabled] = useState(false);
+  const [workingHours, setWorkingHours] = useState<WorkingHours>(defaultWorkingHours());
+  const [loadingHours, setLoadingHours] = useState(false);
+  const [hoursMessage, setHoursMessage] = useState("");
+
+  const updateDay = (dk: DayKey, patch: Partial<DayHours>) => {
+    setWorkingHours((prev) => ({
+      ...prev,
+      [dk]: { ...(prev[dk] || { open: false, from: "09:00", to: "17:00" }), ...patch },
+    }));
+  };
+
+  const handleSaveHours = async () => {
+    if (!store) return;
+    setLoadingHours(true);
+    setHoursMessage("");
+    try {
+      const { error } = await supabase.from("stores").update({
+        working_hours: workingHours,
+        working_hours_enabled: hoursEnabled,
+      }).eq("id", store.id);
+      if (error) throw error;
+      setHoursMessage("✅ تم حفظ ساعات العمل");
+    } catch (e: any) {
+      setHoursMessage("❌ " + (e?.message || "فشل حفظ ساعات العمل"));
+    } finally {
+      setLoadingHours(false);
+    }
+  };
+
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersError, setOrdersError] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
@@ -183,6 +214,8 @@ export default function StoreAdminPage() {
         }
 
         setStore(storeData);
+        setHoursEnabled(!!storeData.working_hours_enabled);
+        setWorkingHours(normalizeWorkingHours(storeData.working_hours));
         setStoreName(storeData.name || "");
         setStoreDesc(storeData.description || "");
         setStoreWhatsapp(storeData.owner_whatsapp || "");
@@ -1105,6 +1138,77 @@ export default function StoreAdminPage() {
             </div>
           </div>
         </div>
+
+        {/* Working Hours */}
+        <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800 space-y-4">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: primaryColor }}>
+              <Clock className="w-5 h-5" />
+              ساعات العمل
+            </h2>
+            <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hoursEnabled}
+                onChange={(e) => setHoursEnabled(e.target.checked)}
+                className="accent-sky-400 w-4 h-4"
+              />
+              تفعيل عرض ساعات العمل للزبائن
+            </label>
+          </div>
+
+          <div className="space-y-2">
+            {DAY_KEYS.map((dk) => {
+              const d = workingHours[dk] || { open: false, from: "09:00", to: "17:00" };
+              return (
+                <div key={dk} className="flex items-center gap-2 flex-wrap bg-zinc-950/60 border border-zinc-800 rounded-lg p-2">
+                  <span className="w-16 text-sm text-zinc-300 shrink-0">{DAY_LABELS[dk]}</span>
+                  <label className="flex items-center gap-1.5 text-xs text-zinc-400 shrink-0 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={d.open}
+                      onChange={(e) => updateDay(dk, { open: e.target.checked })}
+                      className="accent-emerald-400"
+                    />
+                    مفتوح
+                  </label>
+                  <input
+                    type="time"
+                    value={d.from}
+                    disabled={!d.open}
+                    onChange={(e) => updateDay(dk, { from: e.target.value })}
+                    className="bg-zinc-900 border border-zinc-800 rounded-md px-2 py-1 text-xs text-zinc-100 disabled:opacity-40"
+                  />
+                  <span className="text-zinc-500 text-xs">إلى</span>
+                  <input
+                    type="time"
+                    value={d.to}
+                    disabled={!d.open}
+                    onChange={(e) => updateDay(dk, { to: e.target.value })}
+                    className="bg-zinc-900 border border-zinc-800 rounded-md px-2 py-1 text-xs text-zinc-100 disabled:opacity-40"
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          {hoursMessage && (
+            <p className={`text-sm ${hoursMessage.includes("✅") ? "text-emerald-400" : "text-rose-400"}`}>
+              {hoursMessage}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={handleSaveHours}
+            disabled={loadingHours}
+            className="w-full py-2.5 rounded-lg font-bold text-zinc-950 hover:opacity-90 transition disabled:opacity-50"
+            style={{ backgroundColor: primaryColor }}
+          >
+            {loadingHours ? "جاري حفظ ساعات العمل..." : "حفظ ساعات العمل"}
+          </button>
+        </div>
+
 
         {/* 🦶 Footer — White-label */}
         <footer className="text-center py-6 text-zinc-500 text-xs border-t border-zinc-800">

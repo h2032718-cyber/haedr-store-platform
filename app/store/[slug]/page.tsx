@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Eye, Store, Send, Megaphone, Circle, AlertCircle } from "lucide-react";
 import FacebookIcon from "@/components/FacebookIcon";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
+import { DAY_KEYS, DAY_LABELS, isStoreOpenNow } from "@/lib/hours";
 import ChatWidget from "@/components/ChatWidget";
 import ProductList from "@/components/ProductList";
 import VisitorTracker from "@/components/VisitorTracker";
@@ -44,7 +45,7 @@ export default async function StorePage({
   const { data: store } = await supabase
     .from("stores")
     .select(
-      "id, slug, name, description, logo_url, owner_whatsapp, primary_color, secondary_color, background_color, facebook_url, telegram_url, whatsapp_channel_url, total_visitors, subscription_status, subscription_end"
+      "id, slug, name, description, logo_url, owner_whatsapp, primary_color, secondary_color, background_color, facebook_url, telegram_url, whatsapp_channel_url, total_visitors, subscription_status, subscription_end, working_hours, working_hours_enabled"
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -144,6 +145,23 @@ export default async function StorePage({
               {store.description}
             </p>
           )}
+              {store.working_hours_enabled && store.working_hours && (
+                <details className="max-w-xs mx-auto mb-4 text-sm text-zinc-400">
+                  <summary className="cursor-pointer hover:text-zinc-200">ساعات العمل</summary>
+                  <div className="mt-2 space-y-1 text-xs">
+                    {DAY_KEYS.map((dk) => {
+                      const d = store.working_hours[dk];
+                      return (
+                        <div key={dk} className="flex justify-between gap-4">
+                          <span>{DAY_LABELS[dk]}</span>
+                          <span dir="ltr">{d && d.open ? `${d.from} – ${d.to}` : "مغلق"}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </details>
+              )}
+
 
           <div className="flex justify-center items-center gap-2 flex-wrap mb-4">
             <div className="flex items-center gap-1.5 bg-zinc-900/80 px-3 py-1.5 rounded-full border border-zinc-800 text-xs">
