@@ -71,6 +71,13 @@ export default function StoreAdminPage() {
   const secondaryColor = store?.secondary_color || "#34d399";
   const backgroundColor = store?.background_color || "#09090b";
 
+  const getDaysLeft = (dateStr: string | null | undefined): number | null => {
+    if (!dateStr) return null;
+    const end = new Date(dateStr + "T23:59:59");
+    const now = new Date();
+    return Math.floor((end.getTime() - now.getTime()) / 86400000);
+  };
+
   const fetchData = async (sId: string) => {
     try {
       const { data: p } = await supabase
@@ -450,6 +457,45 @@ export default function StoreAdminPage() {
       style={{ backgroundColor }}
     >
       <div className="max-w-5xl mx-auto space-y-8">
+        {(() => {
+          const daysLeft = getDaysLeft(store.subscription_end);
+          const isSuspended = store.subscription_status === "suspended";
+          if (isSuspended) {
+            return (
+              <div className="bg-rose-950/40 border border-rose-500/50 rounded-2xl p-4 text-sm text-rose-200 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-rose-300">اشتراكك موقوف حالياً</p>
+                  <p className="text-xs text-rose-200/80 mt-1">تم إيقاف المتجر مؤقتاً — يرجى التواصل مع إدارة منصة HAEDR لتجديد الاشتراك وإعادة التفعيل.</p>
+                </div>
+              </div>
+            );
+          }
+          if (daysLeft !== null && daysLeft < 0) {
+            return (
+              <div className="bg-rose-950/40 border border-rose-500/50 rounded-2xl p-4 text-sm text-rose-200 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-rose-300">انتهى اشتراك المتجر</p>
+                  <p className="text-xs text-rose-200/80 mt-1">انتهى الاشتراك بتاريخ {store.subscription_end} — يرجى التجديد لضمان استمرار عمل المتجر واستقبال الطلبات.</p>
+                </div>
+              </div>
+            );
+          }
+          if (daysLeft !== null && daysLeft <= 3) {
+            return (
+              <div className="bg-amber-950/40 border border-amber-500/50 rounded-2xl p-4 text-sm text-amber-200 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-amber-300">تنبيه: اشتراكك ينتهي قريباً</p>
+                  <p className="text-xs text-amber-200/80 mt-1">متبقي {daysLeft === 0 ? "أقل من يوم" : daysLeft + " يوم"} على انتهاء الاشتراك ({store.subscription_end}) — يرجى التجديد لتجنب إيقاف المتجر.</p>
+                </div>
+              </div>
+            );
+          }
+          return null;
+        })()}
+
         {/* 🎨 Header — White-label */}
         <div className="bg-zinc-900/80 backdrop-blur p-5 rounded-2xl border border-zinc-800 flex justify-between items-center gap-3 flex-wrap">
           <div className="flex items-center gap-3 min-w-0">

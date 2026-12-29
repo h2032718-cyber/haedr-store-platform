@@ -1,7 +1,7 @@
 import ThemeToggle from "@/components/ThemeToggle";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { Eye, Store, Send, Megaphone, Circle } from "lucide-react";
+import { Eye, Store, Send, Megaphone, Circle, AlertCircle } from "lucide-react";
 import FacebookIcon from "@/components/FacebookIcon";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
 import ChatWidget from "@/components/ChatWidget";
@@ -44,10 +44,32 @@ export default async function StorePage({
   const { data: store } = await supabase
     .from("stores")
     .select(
-      "id, slug, name, description, logo_url, owner_whatsapp, primary_color, secondary_color, background_color, facebook_url, telegram_url, whatsapp_channel_url, total_visitors"
+      "id, slug, name, description, logo_url, owner_whatsapp, primary_color, secondary_color, background_color, facebook_url, telegram_url, whatsapp_channel_url, total_visitors, subscription_status, subscription_end"
     )
     .eq("slug", slug)
     .maybeSingle();
+
+  if (store.subscription_status === "suspended") {
+    return (
+      <div data-store-root dir="rtl" className="min-h-screen bg-zinc-950 text-zinc-50 flex flex-col items-center justify-center p-6 text-center font-sans">
+        <div className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-8 space-y-4">
+          {store.logo_url ? (
+            <img src={store.logo_url} alt={store.name} className="w-20 h-20 rounded-full mx-auto object-cover" />
+          ) : (
+            <div className="w-20 h-20 rounded-full bg-zinc-800 mx-auto flex items-center justify-center text-2xl font-bold">{store.name?.charAt(0) || "S"}</div>
+          )}
+          <h1 className="text-2xl font-bold">{store.name}</h1>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-400 text-xs font-semibold">
+            <AlertCircle className="w-4 h-4" />
+            المتجر مغلق مؤقتاً
+          </div>
+          <p className="text-zinc-400 text-sm leading-relaxed">
+            نعتذر عن الإزعاج — هذا المتجر متوقف مؤقتاً حالياً. يرجى المحاولة لاحقاً.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (!store) notFound();
 

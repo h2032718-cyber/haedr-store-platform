@@ -140,7 +140,12 @@ export default function CartProvider({
       });
       clearCart();
     } catch (e: any) {
-      setError(e?.message || "تعذر إرسال الطلب، حاول مرة أخرى");
+      const rawMsg = e?.message || "";
+      if (rawMsg.includes("store_suspended")) {
+        setError("هذا المتجر موقوف مؤقتاً ولا يمكن استقبال الطلبات حالياً.");
+      } else {
+        setError(rawMsg || "تعذر إرسال الطلب، حاول مرة أخرى");
+      }
     } finally {
       setSubmitting(false);
     }
