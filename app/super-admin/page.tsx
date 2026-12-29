@@ -40,6 +40,8 @@ export default function SuperAdminPage() {
   const [loadingSettings, setLoadingSettings] = useState(false);
   const ui = useUI();
   const [subBusy, setSubBusy] = useState<Record<string, boolean>>({});
+  const [renewTarget, setRenewTarget] = useState<any>(null);
+  const [renewDays, setRenewDays] = useState("30");
 
   const fetchStores = async () => {
     const { data } = await supabase
@@ -761,12 +763,12 @@ export default function SuperAdminPage() {
 
                   <div className="flex gap-2 flex-wrap">
                     <button
-                      onClick={() => handleRenewStore(store)}
+                      onClick={() => { setRenewDays("30"); setRenewTarget(store); }}
                       disabled={isBusy}
                       className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-400 text-xs font-semibold hover:bg-sky-500/25 transition disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isBusy ? "animate-spin" : ""}`} />
-                      تجديد 30 يوم
+                      تجديد
                     </button>
                     {isSuspended ? (
                       <button
@@ -806,6 +808,29 @@ export default function SuperAdminPage() {
           </div>
         </div>
 
+
+        {renewTarget && (
+          <div className="fixed inset-0 z-[150] flex items-center justify-center p-4" dir="rtl">
+            <div className="absolute inset-0 bg-black/60" onClick={() => setRenewTarget(null)} />
+            <div className="relative w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-2xl">
+              <h3 className="font-bold text-lg">تجديد اشتراك "{renewTarget.name}"</h3>
+              <p className="text-xs text-zinc-400">اختر مدة جاهزة أو أدخل عدد الأيام</p>
+              <div className="flex flex-wrap gap-2">
+                {[5,7,14,30,60,90].map((d) => (
+                  <button key={d} type="button" onClick={() => setRenewDays(String(d))} className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${renewDays === String(d) ? "bg-sky-500/20 border-sky-400 text-sky-300" : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-600"}`}>{d} يوم</button>
+                ))}
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">عدد الأيام</label>
+                <input type="number" min={1} dir="ltr" value={renewDays} onChange={(e) => setRenewDays(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400" />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <button type="button" onClick={() => setRenewTarget(null)} className="px-4 py-2 rounded-lg text-sm font-semibold bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition">إلغاء</button>
+                <button type="button" onClick={() => { const n = parseInt(renewDays); if (!n || n <= 0) { ui.error("أدخل عدد أيام صحيحاً"); return; } const st = renewTarget; setRenewTarget(null); handleRenewStore(st, n); }} className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-400 text-zinc-950 hover:bg-sky-300 transition">تجديد</button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Logout */}
         <div className="flex justify-center pb-4">
