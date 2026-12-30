@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Crown, Store, Palette, Globe, LogOut, Pencil, ExternalLink,
-  Loader2, AlertCircle, X, RefreshCw, Ban, CheckCircle2, Bell, Calendar, Clock
+  Loader2, AlertCircle, X, RefreshCw, Ban, CheckCircle2, Bell, Calendar, Clock, Send
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { validateImageFile } from "@/lib/validateImage";
@@ -42,6 +42,9 @@ export default function SuperAdminPage() {
   const [subBusy, setSubBusy] = useState<Record<string, boolean>>({});
   const [renewTarget, setRenewTarget] = useState<any>(null);
   const [renewDays, setRenewDays] = useState("30");
+  const [password, setPassword] = useState("");
+  const [subscriptionDays, setSubscriptionDays] = useState("30");
+  const [createdResult, setCreatedResult] = useState<any>(null);
 
   const fetchStores = async () => {
     const { data } = await supabase
@@ -305,6 +308,7 @@ export default function SuperAdminPage() {
     setPrimaryColor("#38bdf8");
     setSecondaryColor("#34d399");
     setBackgroundColor("#09090b");
+    setPassword("");
     setMessage("");
   };
 
@@ -362,10 +366,32 @@ export default function SuperAdminPage() {
         .eq("id", editingStore.id);
       error = uErr;
     } else {
-      const { error: iErr } = await supabase
-        .from("stores")
-        .insert(storeData);
-      error = iErr;
+      if (!password || password.length < 8) {
+        setMessage("كلمة المرور مطلوبة (8 أحرف على الأقل)");
+        setLoadingForm(false);
+        return;
+      }
+      const res = await fetch("/api/super-admin/create-merchant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...storeData,
+          password,
+          subscription_days: parseInt(subscriptionDays, 10) || 30,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage(data.error || "فشل الإنشاء");
+        setLoadingForm(false);
+        return;
+      }
+      setCreatedResult(data);
+      setMessage("");
+      handleCancelEdit();
+      await fetchStores();
+      setLoadingForm(false);
+      return;
     }
 
     if (error) setMessage("خطأ: " + error.message);
@@ -522,6 +548,83 @@ export default function SuperAdminPage() {
             </div>
           )}
 
+          {createdResult && (
+            <div className="p-5 mb-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-emerald-400 font-bold flex items-center gap-2 text-sm">
+                  <CheckCircle2 className="w-5 h-5" />
+                  تم إنشاء المتجر بنجاح وتسليمه للتاجر
+                </h3>
+                <button type="button" onClick={() => setCreatedResult(null)} className="text-zinc-400 hover:text-zinc-200">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2 bg-zinc-950/60 rounded-lg p-2 border border-zinc-800">
+                  <span className="text-zinc-400 shrink-0">رابط المتجر</span>
+                  <a href={`https://${createdResult.slug}.haedrstore.com`} target="_blank" rel="noreferrer" className="text-sky-400 hover:underline font-mono truncate" dir="ltr">https://{createdResult.slug}.haedrstore.com</a>
+                </div>
+                <div className="flex items-center justify-between gap-2 bg-zinc-950/60 rounded-lg p-2 border border-zinc-800">
+                  <span className="text-zinc-400 shrink-0">لوحة التحكم</span>
+                  <a href={`https://${createdResult.slug}.haedrstore.com/admin`} target="_blank" rel="noreferrer" className="text-sky-400 hover:underline font-mono truncate" dir="ltr">https://{createdResult.slug}.haedrstore.com/admin</a>
+                </div>
+                <div className="flex items-center justify-between gap-2 bg-zinc-950/60 rounded-lg p-2 border border-zinc-800">
+                  <span className="text-zinc-400 shrink-0">البريد</span>
+                  <span className="font-mono text-zinc-50 truncate" dir="ltr">{createdResult.owner_email}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 bg-zinc-950/60 rounded-lg p-2 border border-zinc-800">
+                  <span className="text-zinc-400 shrink-0">كلمة المرور</span>
+                  <span className="font-mono text-emerald-400 truncate" dir="ltr">{createdResult.password}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 bg-zinc-950/60 rounded-lg p-2 border border-zinc-800">
+                  <span className="text-zinc-400 shrink-0">الاشتراك</span>
+                  <span className="text-zinc-50">{createdResult.subscription_days} يوم</span>
+                </div>
+              </div>
+              <a
+                href={(() => {
+                  const digits = String(createdResult.owner_whatsapp || "").replace(/\D/g, "");
+                  let phone = digits;
+                  if (phone.startsWith("0")) phone = "963" + phone.slice(1);
+                  else if (phone.length === 9 && phone.startsWith("9")) phone = "963" + phone;
+                  const message =
+                    "أهلاً وسهلاً بك في منصة Haedr Store 🌟\n\n" +
+                    "متجرك جاهز الآن بالكامل!\n\n" +
+                    "🔗 رابط المتجر:\nhttps://" + createdResult.slug + ".haedrstore.com\n\n" +
+                    "🔐 لوحة التحكم:\nhttps://" + createdResult.slug + ".haedrstore.com/admin\n\n" +
+                    "📧 البريد الإلكتروني:\n" + createdResult.owner_email + "\n\n" +
+                    "🔑 كلمة المرور المؤقتة:\n" + createdResult.password + "\n\n" +
+                    "📅 مدة الاشتراك: " + createdResult.subscription_days + " يوم\n\n" +
+                    "📌 خطوات البدء:\n" +
+                    "1) افتح رابط لوحة التحكم أعلاه\n" +
+                    "2) سجّل الدخول بالبريد وكلمة المرور\n" +
+                    "3) أضف منتجاتك وأقسامك من لوحة التحكم\n" +
+                    "4) ننصح بتغيير كلمة المرور بعد أول دخول\n\n" +
+                    "💡 نصائح مهمة:\n" +
+                    "• اعمل دائماً من نطاق متجرك الفرعي\n" +
+                    "• كل طلب جديد يظهر تلقائياً في لوحة التحكم\n" +
+                    "• العملاء يتصفحون متجرك على الرابط أعلاه\n\n" +
+                    "بالتوفيق 🚀\n" +
+                    "Haedr Store Platform";
+                  return phone ? "https://wa.me/" + phone + "?text=" + encodeURIComponent(message) : "#";
+                })()}
+                target="_blank"
+                rel="noreferrer"
+                className={`flex items-center justify-center gap-2 w-full py-2.5 rounded-xl font-bold transition text-sm ${
+                  createdResult.owner_whatsapp
+                    ? "bg-emerald-500 hover:bg-emerald-400 text-emerald-950"
+                    : "bg-zinc-800 text-zinc-500 pointer-events-none"
+                }`}
+              >
+                <Send className="w-4 h-4" />
+                إرسال البيانات عبر واتساب
+              </a>
+              {!createdResult.owner_whatsapp && (
+                <p className="text-xs text-amber-400 text-center">لم يُدخل رقم واتساب — أضفه لاحقاً من إعدادات المتجر</p>
+              )}
+            </div>
+          )}
+
           <form onSubmit={handleSaveStore} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input
@@ -559,6 +662,45 @@ export default function SuperAdminPage() {
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
                 placeholder="WhatsApp number"
               />
+          {!editingStore && (
+            <>
+              <div className="relative">
+                <input
+                  required
+                  type="text"
+                  dir="ltr"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 pl-16 text-zinc-50 focus:outline-none focus:border-sky-400 font-mono text-sm"
+                  placeholder="كلمة مرور (8+)"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+                    let pw = "";
+                    for (let i = 0; i < 10; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+                    setPassword(pw + "@A1");
+                  }}
+                  className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] bg-sky-400/15 text-sky-400 border border-sky-400/30 rounded px-2 py-1 hover:bg-sky-400/25"
+                >
+                  توليد
+                </button>
+              </div>
+              <select
+                value={subscriptionDays}
+                onChange={(e) => setSubscriptionDays(e.target.value)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-50 focus:outline-none focus:border-sky-400"
+              >
+                <option value="7">الاشتراك: 7 أيام</option>
+                <option value="14">الاشتراك: 14 يوم</option>
+                <option value="30">الاشتراك: 30 يوم</option>
+                <option value="60">الاشتراك: 60 يوم</option>
+                <option value="90">الاشتراك: 90 يوم</option>
+                <option value="365">الاشتراك: 365 يوم</option>
+              </select>
+            </>
+          )}
             </div>
 
             <textarea
