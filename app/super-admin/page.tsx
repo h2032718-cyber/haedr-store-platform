@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Crown, Store, Palette, Globe, LogOut, Pencil, ExternalLink,
-  Loader2, AlertCircle, X, RefreshCw, Ban, CheckCircle2, Bell, Calendar, Clock, Send, Trash2
+  Loader2, AlertCircle, X, RefreshCw, Ban, CheckCircle2, Bell, Calendar, Clock, Send, Trash2, KeyRound
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { validateImageFile } from "@/lib/validateImage";
@@ -45,6 +45,10 @@ export default function SuperAdminPage() {
   const [password, setPassword] = useState("");
   const [subscriptionDays, setSubscriptionDays] = useState("30");
   const [createdResult, setCreatedResult] = useState<any>(null);
+  const [resetTarget, setResetTarget] = useState<any>(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetResult, setResetResult] = useState<any>(null);
 
   const fetchStores = async () => {
     const { data } = await supabase
@@ -430,6 +434,38 @@ export default function SuperAdminPage() {
       ui.error(e?.message || "خطأ غير متوقع");
     } finally {
       setSubBusy((prev) => ({ ...prev, [store.id]: false }));
+    }
+  };
+  const handleResetPasswordClick = (store: any) => {
+    setResetTarget(store);
+    setResetPassword("");
+    setResetResult(null);
+  };
+
+  const handleConfirmResetPassword = async () => {
+    if (!resetTarget) return;
+    if (!resetPassword || resetPassword.length < 8) {
+      ui.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل");
+      return;
+    }
+    setResetBusy(true);
+    try {
+      const res = await fetch("/api/super-admin/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ store_id: resetTarget.id, new_password: resetPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        ui.error(data.error || "فشل تعيين كلمة المرور");
+        return;
+      }
+      setResetResult(data);
+      ui.success("تم تعيين كلمة المرور الجديدة بنجاح");
+    } catch (e: any) {
+      ui.error(e?.message || "خطأ غير متوقع");
+    } finally {
+      setResetBusy(false);
     }
   };
 
@@ -972,6 +1008,14 @@ export default function SuperAdminPage() {
                     </button>
 
             <button
+              onClick={() => handleResetPasswordClick(store)}
+              disabled={isBusy}
+              className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-semibold hover:bg-sky-500/25 transition disabled:opacity-50"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              كلمة المرور
+            </button>
+            <button
               onClick={() => handleDeleteStore(store)}
               disabled={isBusy}
               className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold hover:bg-rose-500/25 transition disabled:opacity-50"
@@ -1014,6 +1058,104 @@ export default function SuperAdminPage() {
             </div>
           </div>
         )}
+
+      {resetTarget && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4" dir="rtl">
+          <div className="absolute inset-0 bg-black/60" onClick={() => { if (!resetBusy) { setResetTarget(null); setResetResult(null); } }} />
+          <div className="relative w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-2xl">
+            <h3 className="font-bold text-lg">إعادة تعيين كلمة المرور</h3>
+            <p className="text-xs text-zinc-400 truncate">{resetTarget.name} — <span dir="ltr">{resetTarget.owner_email}</span></p>
+            {resetResult ? (
+              <>
+                <div className="p-3 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-xs space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-zinc-400">كلمة المرور الجديدة</span>
+                    <span className="font-mono text-emerald-400" dir="ltr">{resetResult.password}</span>
+                  </div>
+                </div>
+                <a
+                  href={(() => {
+                    const digits = String(resetResult.owner_whatsapp || "").replace(/\D/g, "");
+                    let phone = digits;
+                    if (phone.startsWith("0")) phone = "963" + phone.slice(1);
+                    else if (phone.length === 9 && phone.startsWith("9")) phone = "963" + phone;
+                    const message =
+                      "أهلاً بك في منصة Haedr Store 🌟\n\n" +
+                      "تم إعادة تعيين كلمة المرور لمتجرك.\n\n" +
+                      "🔗 رابط المتجر:\nhttps://" + resetResult.slug + ".haedrstore.com\n\n" +
+                      "🔐 لوحة التحكم:\nhttps://" + resetResult.slug + ".haedrstore.com/admin\n\n" +
+                      "📧 البريد الإلكتروني:\n" + resetResult.owner_email + "\n\n" +
+                      "🔑 كلمة المرور الجديدة:\n" + resetResult.password + "\n\n" +
+                      "💡 ننصحك بتغييرها بعد أول دخول.\n\n" +
+                      "Haedr Store Platform";
+                    return phone ? "https://wa.me/" + phone + "?text=" + encodeURIComponent(message) : "#";
+                  })()}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`flex items-center justify-center gap-2 w-full py-2.5 rounded-xl font-bold transition text-sm ${
+                    resetResult.owner_whatsapp
+                      ? "bg-emerald-500 hover:bg-emerald-400 text-emerald-950"
+                      : "bg-zinc-800 text-zinc-500 pointer-events-none"
+                  }`}
+                >
+                  <Send className="w-4 h-4" />
+                  إرسال عبر واتساب
+                </a>
+                <button
+                  type="button"
+                  onClick={() => { setResetTarget(null); setResetResult(null); }}
+                  className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition"
+                >
+                  إغلاق
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="relative">
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={resetPassword}
+                    onChange={(e) => setResetPassword(e.target.value)}
+                    placeholder="كلمة مرور جديدة (8+)"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 pl-16 text-zinc-50 focus:outline-none focus:border-sky-400 font-mono text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+                      let pw = "";
+                      for (let i = 0; i < 10; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+                      setResetPassword(pw + "@A1");
+                    }}
+                    className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] bg-sky-400/15 text-sky-400 border border-sky-400/30 rounded px-2 py-1 hover:bg-sky-400/25"
+                  >
+                    توليد
+                  </button>
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setResetTarget(null)}
+                    disabled={resetBusy}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmResetPassword}
+                    disabled={resetBusy}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-400 text-zinc-950 hover:bg-sky-300 transition disabled:opacity-50"
+                  >
+                    {resetBusy ? "جارٍ التعيين..." : "تعيين كلمة المرور"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
         {/* Logout */}
         <div className="flex justify-center pb-4">
