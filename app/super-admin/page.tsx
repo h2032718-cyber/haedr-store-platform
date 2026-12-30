@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Crown, Store, Palette, Globe, LogOut, Pencil, ExternalLink,
-  Loader2, AlertCircle, X, RefreshCw, Ban, CheckCircle2, Bell, Calendar, Clock, Send
+  Loader2, AlertCircle, X, RefreshCw, Ban, CheckCircle2, Bell, Calendar, Clock, Send, Trash2
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { validateImageFile } from "@/lib/validateImage";
@@ -402,6 +402,38 @@ export default function SuperAdminPage() {
     }
     setLoadingForm(false);
   };
+
+    const handleDeleteStore = async (store: any) => {
+    const ok = await ui.confirm({
+      title: "حذف المتجر نهائياً",
+      message: `هل أنت متأكد من حذف متجر "${store.name}"؟ سيتم حذف جميع المنتجات والطلبات وحساب التاجر نهائياً ولا يمكن التراجع.`,
+      confirmText: "حذف نهائي",
+      cancelText: "إلغاء",
+      danger: true,
+    });
+    if (!ok) return;
+    setSubBusy((prev) => ({ ...prev, [store.id]: true }));
+    try {
+      const res = await fetch("/api/super-admin/delete-merchant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ store_id: store.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        ui.error(data.error || "فشل حذف المتجر");
+        return;
+      }
+      ui.success(`تم حذف المتجر "${store.name}" بنجاح`);
+      await fetchStores();
+    } catch (e: any) {
+      ui.error(e?.message || "خطأ غير متوقع");
+    } finally {
+      setSubBusy((prev) => ({ ...prev, [store.id]: false }));
+    }
+  };
+
+
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -938,6 +970,15 @@ export default function SuperAdminPage() {
                       <Bell className="w-3.5 h-3.5" />
                       تذكير واتساب
                     </button>
+
+            <button
+              onClick={() => handleDeleteStore(store)}
+              disabled={isBusy}
+              className="flex-1 min-w-[110px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold hover:bg-rose-500/25 transition disabled:opacity-50"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              حذف المتجر
+            </button>
                   </div>
                 </div>
               );
