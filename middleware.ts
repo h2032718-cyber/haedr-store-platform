@@ -19,6 +19,18 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Clean URLs on subdomains: /store/<slug>/... -> /...
+  if (subdomain) {
+    const prefix = `/store/${subdomain}`;
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      const url = request.nextUrl.clone();
+      const rest = pathname.slice(prefix.length);
+      url.pathname = rest === "" ? "/" : rest;
+      url.search = search;
+      return NextResponse.redirect(url, 308);
+    }
+  }
+
   let rewriteUrl: URL | null = null;
 
   if (subdomain) {
