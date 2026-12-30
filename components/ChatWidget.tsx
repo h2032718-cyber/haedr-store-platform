@@ -223,14 +223,14 @@ export default function ChatWidget({
           {/* Input */}
           <form
             onSubmit={handleSend}
-            className="p-3 bg-zinc-950 border-t border-zinc-800 flex gap-2"
+            className="p-3 bg-zinc-950 border-t border-zinc-800 flex items-center gap-2"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="اكتب سؤالك هنا..."
-              className="flex-1 bg-zinc-900 text-zinc-50 border border-zinc-700 rounded-xl p-2.5 text-sm focus:outline-none focus:border-sky-400"
+              className="flex-1 min-w-0 bg-zinc-900 text-zinc-50 border border-zinc-700 rounded-xl p-2.5 text-sm focus:outline-none focus:border-sky-400"
             />
             <button
               type="submit"
