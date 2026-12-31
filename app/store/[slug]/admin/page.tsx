@@ -437,7 +437,7 @@ export default function StoreAdminPage() {
         dir="rtl"
         style={{ backgroundColor }}
       >
-        <Loader2 className="w-8 h-8 animate-spin" style={{ color: primaryColor }} />
+        <Loader2 className="w-8 h-8 animate-spin store-primary-text" />
         <p className="text-zinc-400 text-sm">جاري تحميل لوحة التحكم...</p>
       </div>
     );
@@ -739,8 +739,7 @@ export default function StoreAdminPage() {
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-950 hover:opacity-90 transition"
-                            style={{ backgroundColor: secondaryColor }}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90 transition store-secondary-bg"
                           >
                             واتساب الزبون
                           </a>
@@ -838,8 +837,7 @@ export default function StoreAdminPage() {
             <button
               disabled={loadingSettings}
               type="submit"
-              className="w-full text-zinc-950 font-bold p-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50"
-              style={{ backgroundColor: primaryColor }}
+              className="w-full font-bold p-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50 store-primary-bg"
             >
               {loadingSettings ? "جاري الحفظ..." : "حفظ الإعدادات"}
             </button>
@@ -866,8 +864,7 @@ export default function StoreAdminPage() {
             <button
               disabled={loading}
               type="submit"
-              className="shrink-0 whitespace-nowrap text-zinc-950 font-bold px-5 py-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50"
-              style={{ backgroundColor: primaryColor }}
+              className="shrink-0 whitespace-nowrap font-bold px-5 py-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50 store-primary-bg"
             >
               إضافة
             </button>
@@ -899,8 +896,7 @@ export default function StoreAdminPage() {
           <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800 h-fit space-y-4">
             <div className="flex justify-between items-center">
               <h2
-                className="text-lg font-semibold flex items-center gap-2"
-                style={{ color: primaryColor }}
+                className="text-lg font-semibold flex items-center gap-2 store-primary-text"
               >
                 <Package className="w-5 h-5" />
                 {editingProduct ? "تعديل المنتج" : "إضافة منتج جديد"}
@@ -985,8 +981,7 @@ export default function StoreAdminPage() {
               <button
                 disabled={loading}
                 type="submit"
-                className="w-full text-zinc-950 font-bold p-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50"
-                style={{ backgroundColor: primaryColor }}
+                className="w-full font-bold p-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50 store-primary-bg"
               >
                 {editingProduct ? "تحديث المنتج" : "إضافة المنتج"}
               </button>
@@ -1079,8 +1074,7 @@ export default function StoreAdminPage() {
               <button
                 disabled={loading}
                 type="submit"
-                className="w-full text-zinc-950 font-bold p-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50"
-                style={{ backgroundColor: primaryColor }}
+                className="w-full font-bold p-2.5 rounded-lg hover:opacity-90 transition disabled:opacity-50 store-primary-bg"
               >
                 إضافة السؤال
               </button>
@@ -1093,7 +1087,7 @@ export default function StoreAdminPage() {
                   className="bg-zinc-950 p-3 rounded-lg border border-zinc-800 text-sm space-y-1.5"
                 >
                   <div className="flex justify-between items-start gap-2">
-                    <p className="font-semibold" style={{ color: primaryColor }}>
+                    <p className="font-semibold store-primary-text">
                       س: {f.question}
                     </p>
                     <button
@@ -1120,7 +1114,7 @@ export default function StoreAdminPage() {
         {/* Working Hours */}
         <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800 space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <h2 className="text-lg font-semibold flex items-center gap-2" style={{ color: primaryColor }}>
+            <h2 className="text-lg font-semibold flex items-center gap-2 store-primary-text">
               <Clock className="w-5 h-5" />
               ساعات العمل
             </h2>
@@ -1183,8 +1177,7 @@ export default function StoreAdminPage() {
             type="button"
             onClick={handleSaveHours}
             disabled={loadingHours}
-            className="w-full py-2.5 rounded-lg font-bold text-zinc-950 hover:opacity-90 transition disabled:opacity-50"
-            style={{ backgroundColor: primaryColor }}
+            className="w-full py-2.5 rounded-lg font-bold hover:opacity-90 transition disabled:opacity-50 store-primary-bg"
           >
             {loadingHours ? "جاري حفظ ساعات العمل..." : "حفظ ساعات العمل"}
           </button>
