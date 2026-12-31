@@ -200,3 +200,23 @@ html.light .store-secondary-bg {
   background-color: color-mix(in srgb, var(--store-secondary-raw) 60%, #09090b) !important;
   color: #ffffff !important;
 }
+
+/* Haedr Signature — light mode contrast harden (v1.1) */
+html.light .store-secondary-border {
+  border-color: #059669 !important;
+  border-color: color-mix(in srgb, var(--store-secondary-raw) 55%, #09090b) !important;
+}
+html.light .store-primary-border {
+  border-color: #0284c7 !important;
+  border-color: color-mix(in srgb, var(--store-primary-raw) 62%, #09090b) !important;
+}
+html.light .store-secondary-text {
+  color: #059669 !important;
+  color: color-mix(in srgb, var(--store-secondary-raw) 55%, #09090b) !important;
+}
+html.light .store-primary-text {
+  color: #0284c7 !important;
+  color: color-mix(in srgb, var(--store-primary-raw) 62%, #09090b) !important;
+}
+html.light .fill-emerald-400 { fill: #059669 !important; }
+html.light .fill-sky-400 { fill: #0284c7 !important; }

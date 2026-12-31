@@ -135,8 +135,8 @@ export default function ChatWidget({
       {/* Floating Toggle Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 left-6 text-zinc-950 p-4 rounded-full shadow-2xl hover:scale-105 transition-transform z-50 flex items-center justify-center"
-        style={{ backgroundColor: primaryColor }}
+        className="fixed bottom-6 left-6 p-4 rounded-full shadow-2xl hover:scale-105 transition-transform z-50 flex items-center justify-center store-primary-bg"
+      style={{ "--store-primary-raw": primaryColor } as any}
         aria-label="المساعد الذكي"
       >
         {isOpen ? (
@@ -235,8 +235,8 @@ export default function ChatWidget({
             <button
               type="submit"
               disabled={loading}
-              className="shrink-0 whitespace-nowrap text-zinc-950 px-3 rounded-xl font-bold hover:opacity-90 transition disabled:opacity-50 flex items-center justify-center gap-1.5"
-              style={{ backgroundColor: primaryColor }}
+              className="shrink-0 whitespace-nowrap px-3 rounded-xl font-bold hover:opacity-90 transition disabled:opacity-50 flex items-center justify-center gap-1.5 store-primary-bg"
+          style={{ "--store-primary-raw": primaryColor } as any}
               aria-label="إرسال"
             >
               <Send className="w-4 h-4" />
