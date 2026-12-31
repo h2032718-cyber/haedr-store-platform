@@ -223,7 +223,7 @@ export default function ProductDetailsPage() {
           </div>
         )}
 
-        <div className="border-t border-zinc-800 pt-6">
+        <div className="border-t border-zinc-800/70 pt-6">
           <h3 className="text-lg font-semibold mb-3">الوصف</h3>
           <p className="text-zinc-300 leading-relaxed whitespace-pre-wrap">
             {product.description || "لا يوجد وصف لهذا المنتج."}
@@ -232,7 +232,7 @@ export default function ProductDetailsPage() {
       </div>
 
       {/* Sticky bottom bar */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 border-t border-zinc-800 shadow-2xl z-50" style={{ backgroundColor: "var(--surface-0)" }}>
+      <div className="fixed bottom-0 left-0 right-0 p-4 border-t border-zinc-800/80 shadow-2xl z-50" style={{ backgroundColor: "var(--surface-0)", paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
         <div className="max-w-3xl mx-auto flex justify-between items-center gap-4">
           <div className="hidden md:block">
             <p className="text-xs text-zinc-400">السعر الإجمالي</p>

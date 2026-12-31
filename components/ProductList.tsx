@@ -284,16 +284,18 @@ export default function ProductList({
               return (
                 <div
                   key={product.id}
-                  className="bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 hover:border-zinc-700 transition-all group flex flex-col"
+                  className="bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 hover:border-zinc-700 hover:shadow-xl hover:shadow-black/20 transition-all group flex flex-col"
                 >
                   <Link
                     href={productLink}
-                    className="h-56 overflow-hidden bg-zinc-950 relative block"
+                    className="aspect-square overflow-hidden bg-zinc-950 relative block"
                   >
                     {product.image_url ? (
                       <img
                         src={product.image_url}
                         alt={product.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (
@@ -333,6 +335,8 @@ export default function ProductList({
                       <img
                         src={product.image_url}
                         alt={product.name}
+                        loading="lazy"
+                        decoding="async"
                         className="absolute inset-0 w-full h-full object-cover"
                       />
                     ) : (

@@ -122,20 +122,20 @@ export default async function StorePage({
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
           style={{
-            background: `radial-gradient(ellipse at top, ${primaryColor}, transparent 60%)`,
+            background: `radial-gradient(ellipse at top, var(--store-primary-raw), transparent 60%)`,
           }}
         />
-        <div className="relative px-6 pt-10 pb-8 text-center border-b border-zinc-800/60">
+        <div className="relative px-6 pt-12 pb-10 text-center border-b border-zinc-800/60">
           {store.logo_url && (
             <img
               src={store.logo_url}
               alt={store.name}
-              className="w-24 h-24 mx-auto rounded-full mb-4 object-cover shadow-lg bg-white store-primary-border"
+              className="w-20 h-20 md:w-24 md:h-24 mx-auto rounded-full mb-5 object-cover shadow-lg bg-white store-primary-border"
               style={{ borderWidth: "3px", borderStyle: "solid" }}
             />
           )}
           <h1
-            className="text-3xl md:text-4xl font-bold mb-2 tracking-tight store-primary-text"
+            className="text-3xl md:text-4xl font-bold mb-3 tracking-tight leading-tight store-primary-text"
           >
             {store.name}
           </h1>
@@ -218,7 +218,7 @@ export default async function StorePage({
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 mt-8">
+      <main className="max-w-6xl mx-auto px-4 mt-10">
         <h2
           className="text-2xl font-bold mb-6 border-r-4 pr-3 store-secondary-border"
         >
