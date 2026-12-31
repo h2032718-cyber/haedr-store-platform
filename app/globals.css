@@ -139,3 +139,64 @@ html.light .bg-clip-text {
 
 /* Extra hover safety for borders on light bg */
 html.light .hover\:border-white:hover { border-color: #09090b !important; }
+
+/* ============================================================
+   HAEDR SIGNATURE — Design Tokens (v1) — appended safely
+   ============================================================ */
+:root {
+  --store-primary-raw: #00d2ff;
+  --store-secondary-raw: #00ff88;
+  --surface-0: #09090b;
+  --surface-1: #18181b;
+  --surface-2: #27272a;
+  --text-1: #fafafa;
+  --text-2: #a1a1aa;
+  --border-1: #27272a;
+}
+
+html.light {
+  --surface-0: #fafafa;
+  --surface-1: #ffffff;
+  --surface-2: #f4f4f5;
+  --text-1: #09090b;
+  --text-2: #52525b;
+  --border-1: #e4e4e7;
+}
+
+.store-primary-text { color: var(--store-primary-raw); }
+.store-secondary-text { color: var(--store-secondary-raw); }
+.store-primary-border { border-color: var(--store-primary-raw); }
+.store-secondary-border { border-color: var(--store-secondary-raw); }
+.store-primary-bg { background-color: var(--store-primary-raw); }
+.store-secondary-bg { background-color: var(--store-secondary-raw); }
+
+html.light .store-primary-text {
+  color: #0284c7;
+  color: color-mix(in srgb, var(--store-primary-raw) 62%, #09090b);
+}
+html.light .store-secondary-text {
+  color: #059669;
+  color: color-mix(in srgb, var(--store-secondary-raw) 60%, #09090b);
+}
+html.light .store-primary-border {
+  border-color: #0284c7;
+  border-color: color-mix(in srgb, var(--store-primary-raw) 62%, #09090b);
+}
+html.light .store-secondary-border {
+  border-color: #059669;
+  border-color: color-mix(in srgb, var(--store-secondary-raw) 60%, #09090b);
+}
+
+/* Haedr Signature — filled buttons/pills (theme-aware) */
+.store-primary-bg { background-color: var(--store-primary-raw); color: #09090b !important; }
+.store-secondary-bg { background-color: var(--store-secondary-raw); color: #09090b !important; }
+html.light .store-primary-bg {
+  background-color: #0284c7 !important;
+  background-color: color-mix(in srgb, var(--store-primary-raw) 62%, #09090b) !important;
+  color: #ffffff !important;
+}
+html.light .store-secondary-bg {
+  background-color: #059669 !important;
+  background-color: color-mix(in srgb, var(--store-secondary-raw) 60%, #09090b) !important;
+  color: #ffffff !important;
+}

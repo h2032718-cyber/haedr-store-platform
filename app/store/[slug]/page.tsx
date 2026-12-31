@@ -113,7 +113,7 @@ export default async function StorePage({
     <div data-store-root
       className="min-h-screen text-zinc-50 font-sans pb-20"
       dir="rtl"
-      style={{ backgroundColor }}
+      style={{ backgroundColor, "--store-primary-raw": primaryColor, "--store-secondary-raw": secondaryColor } as any}
     >
       <VisitorTracker slug={slug} />
 
@@ -130,13 +130,12 @@ export default async function StorePage({
             <img
               src={store.logo_url}
               alt={store.name}
-              className="w-24 h-24 mx-auto rounded-full mb-4 object-cover shadow-lg bg-white"
-              style={{ border: `3px solid ${primaryColor}` }}
+              className="w-24 h-24 mx-auto rounded-full mb-4 object-cover shadow-lg bg-white store-primary-border"
+              style={{ borderWidth: "3px", borderStyle: "solid" }}
             />
           )}
           <h1
-            className="text-3xl md:text-4xl font-bold mb-2 tracking-tight"
-            style={{ color: primaryColor }}
+            className="text-3xl md:text-4xl font-bold mb-2 tracking-tight store-primary-text"
           >
             {store.name}
           </h1>
@@ -169,8 +168,8 @@ export default async function StorePage({
               <span className="text-emerald-400">مفتوح الآن</span>
             </div>
             <div className="flex items-center gap-1.5 bg-zinc-900/80 px-3 py-1.5 rounded-full border border-zinc-800 text-xs">
-              <Eye className="w-3.5 h-3.5" style={{ color: primaryColor }} />
-              <span className="font-mono" style={{ color: primaryColor }}>
+              <Eye className="w-3.5 h-3.5 store-primary-text" />
+              <span className="font-mono store-primary-text">
                 {visitorCount.toLocaleString()}
               </span>
               <span className="text-zinc-400">زائر</span>
@@ -221,8 +220,7 @@ export default async function StorePage({
 
       <main className="max-w-6xl mx-auto px-4 mt-8">
         <h2
-          className="text-2xl font-bold mb-6 border-r-4 pr-3"
-          style={{ borderColor: secondaryColor }}
+          className="text-2xl font-bold mb-6 border-r-4 pr-3 store-secondary-border"
         >
           أحدث المنتجات
         </h2>

@@ -144,7 +144,7 @@ export default function ProductDetailsPage() {
   const waLink = `https://wa.me/${normalizeWhatsApp(store.owner_whatsapp)}?text=${encodeURIComponent(`أرغب بشراء هذا المنتج:\n• ${product.name}${product.price_syp > 0 ? ` — ${product.price_syp} ل.س` : ""}\n${product.image_url ? product.image_url + "\n" : ""}/store/${slug}/product/${product.id}`)}`;
 
   return (
-    <div className="min-h-screen text-zinc-50 font-sans pb-32" dir="rtl" data-store-root style={{ backgroundColor }}>
+    <div className="min-h-screen text-zinc-50 font-sans pb-32" dir="rtl" data-store-root style={{ backgroundColor, "--store-primary-raw": primaryColor, "--store-secondary-raw": secondaryColor } as any}>
       {/* Top bar */}
       <div className="p-4 max-w-3xl mx-auto flex justify-between items-start gap-3">
         <Link
@@ -232,7 +232,7 @@ export default function ProductDetailsPage() {
       </div>
 
       {/* Sticky bottom bar */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 border-t border-zinc-800 shadow-2xl z-50" style={{ backgroundColor }}>
+      <div className="fixed bottom-0 left-0 right-0 p-4 border-t border-zinc-800 shadow-2xl z-50" style={{ backgroundColor: "var(--surface-0)" }}>
         <div className="max-w-3xl mx-auto flex justify-between items-center gap-4">
           <div className="hidden md:block">
             <p className="text-xs text-zinc-400">السعر الإجمالي</p>
@@ -247,8 +247,7 @@ export default function ProductDetailsPage() {
               price_syp: product.price_syp || 0,
               image_url: product.image_url,
             })}
-            className="flex-1 md:flex-none flex items-center justify-center gap-2 text-zinc-950 font-bold text-base px-6 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg"
-            style={{ backgroundColor: secondaryColor }}
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 store-secondary-bg font-bold text-base px-6 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg"
           >
             <ShoppingCart className="w-5 h-5" />
             أضف للسلة
@@ -257,8 +256,7 @@ export default function ProductDetailsPage() {
             href={waLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 md:flex-none flex items-center justify-center gap-2 text-zinc-950 font-bold text-base px-8 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg"
-            style={{ backgroundColor: primaryColor }}
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 store-primary-bg font-bold text-base px-8 py-3.5 rounded-xl hover:opacity-90 transition shadow-lg"
           >
             <MessageCircle className="w-5 h-5" />
             تواصل عبر واتساب

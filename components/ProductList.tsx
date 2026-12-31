@@ -143,13 +143,10 @@ export default function ProductList({
             href={buildUrl(1)}
             className={`px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition border ${
               activeCategory === "all"
-                ? "text-zinc-950 border-transparent"
+                ? "store-primary-bg border-transparent"
                 : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700"
             }`}
-            style={{
-              backgroundColor: activeCategory === "all" ? primary : "transparent",
-            }}
-          >
+            >
             الكل
           </Link>
           {categories.map((cat) => (
@@ -158,13 +155,10 @@ export default function ProductList({
               href={buildUrl(1, cat.id)}
               className={`px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition border ${
                 activeCategory === cat.id
-                  ? "text-zinc-950 border-transparent"
+                  ? "store-primary-bg border-transparent"
                   : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700"
               }`}
-              style={{
-                backgroundColor: activeCategory === cat.id ? primary : "transparent",
-              }}
-            >
+              >
               {cat.name}
             </Link>
           ))}
@@ -176,10 +170,9 @@ export default function ProductList({
           onClick={() => setViewMode("grid")}
           className={`p-2 rounded-lg border transition ${
             viewMode === "grid"
-              ? "text-zinc-950 border-transparent"
+              ? "store-primary-bg border-transparent"
               : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white"
           }`}
-          style={{ backgroundColor: viewMode === "grid" ? primary : "transparent" }}
           aria-label="عرض شبكي"
         >
           <LayoutGrid className="w-5 h-5" />
@@ -188,10 +181,9 @@ export default function ProductList({
           onClick={() => setViewMode("list")}
           className={`p-2 rounded-lg border transition ${
             viewMode === "list"
-              ? "text-zinc-950 border-transparent"
+              ? "store-primary-bg border-transparent"
               : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white"
           }`}
-          style={{ backgroundColor: viewMode === "list" ? primary : "transparent" }}
           aria-label="عرض قائمة"
         >
           <List className="w-5 h-5" />
@@ -268,8 +260,8 @@ export default function ProductList({
                       image_url: product.image_url,
                     });
                   }}
-                  className="p-2 rounded-lg text-zinc-950 hover:opacity-90 transition"
-                  style={{ backgroundColor: primary }}
+                  className="p-2 rounded-lg store-primary-bg hover:opacity-90 transition"
+                  
                   aria-label="أضف إلى السلة"
                   title="أضف إلى السلة"
                 >
@@ -279,8 +271,8 @@ export default function ProductList({
                   href={waLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 text-zinc-950 px-3 py-2 rounded-lg transition text-xs font-bold hover:opacity-90"
-                  style={{ backgroundColor: primary }}
+                  className="flex items-center gap-1.5 store-primary-bg px-3 py-2 rounded-lg transition text-xs font-bold hover:opacity-90"
+                  
                 >
                   <MessageCircle className="w-4 h-4" />
                   استفسار
@@ -389,13 +381,10 @@ export default function ProductList({
               href={buildUrl(pageNum, activeCategory)}
               className={`min-w-[40px] px-3 py-2 rounded-lg border text-center font-bold text-sm transition ${
                 pageNum === currentPage
-                  ? "text-zinc-950 border-transparent"
+                  ? "store-primary-bg border-transparent"
                   : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800"
               }`}
-              style={{
-                backgroundColor: pageNum === currentPage ? primary : undefined,
-              }}
-            >
+              >
               {pageNum}
             </Link>
           ))}
