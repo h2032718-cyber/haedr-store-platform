@@ -484,10 +484,7 @@ export default function StoreAdminPage() {
   if (!store) return null;
 
   return (
-    <div data-store-root
-      className="min-h-screen text-zinc-50 p-4 md:p-8 font-sans"
-      dir="rtl"
-      style={{ backgroundColor }}
+    <div data-store-root className="min-h-screen text-zinc-50 p-4 md:p-8 font-sans" dir="rtl" style={{ backgroundColor, "--store-primary-raw": primaryColor, "--store-secondary-raw": secondaryColor } as any}
     >
       <div className="max-w-5xl mx-auto space-y-8">
         {(() => {
@@ -536,21 +533,18 @@ export default function StoreAdminPage() {
               <img
                 src={store.logo_url}
                 alt={store.name}
-                className="w-12 h-12 rounded-full object-cover shrink-0"
-                style={{ border: `2px solid ${primaryColor}` }}
+                className="w-12 h-12 rounded-full object-cover shrink-0 store-primary-border" style={{ borderWidth: "2px", borderStyle: "solid" }}
               />
             ) : (
               <div
-                className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-zinc-950 font-bold text-lg"
-                style={{ backgroundColor: primaryColor }}
+                className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 font-bold text-lg store-primary-bg"
               >
                 {store.name?.charAt(0) || "S"}
               </div>
             )}
             <div className="min-w-0">
               <h1
-                className="text-xl md:text-2xl font-bold truncate"
-                style={{ color: primaryColor }}
+                className="text-xl md:text-2xl font-bold truncate store-primary-text"
               >
                 {store.name}
               </h1>
@@ -581,20 +575,14 @@ export default function StoreAdminPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800 flex items-center gap-4">
             <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: `${primaryColor}20`,
-                border: `1px solid ${primaryColor}40`,
-                color: primaryColor,
-              }}
+              className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 store-primary-tint"
             >
               <Eye className="w-7 h-7" />
             </div>
             <div>
               <p className="text-zinc-400 text-sm">إجمالي الزوار</p>
               <p
-                className="text-3xl font-bold font-mono mt-0.5"
-                style={{ color: primaryColor }}
+                className="text-3xl font-bold font-mono mt-0.5 store-primary-text"
               >
                 {(store.total_visitors || 0).toLocaleString()}
               </p>
@@ -603,10 +591,9 @@ export default function StoreAdminPage() {
 
           <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800">
             <h2
-              className="text-base font-semibold mb-3 flex items-center gap-2"
-              style={{ color: secondaryColor }}
+              className="text-base font-semibold mb-3 flex items-center gap-2 store-secondary-text"
             >
-              <Heart className="w-5 h-5" style={{ fill: secondaryColor }} />
+              <Heart className="w-5 h-5 store-secondary-fill" />
               المنتجات الأكثر إعجاباً
             </h2>
             {wishlistError && (
@@ -628,12 +615,7 @@ export default function StoreAdminPage() {
                       <span className="truncate">{p.name}</span>
                     </span>
                     <span
-                      className="px-2 py-0.5 rounded-md text-xs shrink-0 font-mono"
-                      style={{
-                        backgroundColor: `${secondaryColor}20`,
-                        color: secondaryColor,
-                        border: `1px solid ${secondaryColor}40`,
-                      }}
+                      className="px-2 py-0.5 rounded-md text-xs shrink-0 font-mono store-secondary-tint"
                     >
                       {p.likes} ♥
                     </span>
@@ -650,7 +632,7 @@ export default function StoreAdminPage() {
 
         {/* 🛒 Orders */}
         <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800">
-          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: primaryColor }}>
+          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 store-primary-text">
             <ClipboardList className="w-5 h-5" />
             الطلبات ({orders.length})
           </h2>
@@ -688,7 +670,7 @@ export default function StoreAdminPage() {
                       className="w-full flex items-center justify-between gap-2 p-3.5 text-right hover:bg-zinc-900/60 transition"
                     >
                       <div className="flex items-center gap-2 flex-wrap min-w-0">
-                        <span className="font-mono font-bold" style={{ color: primaryColor }}>#{o.order_number}</span>
+                        <span className="font-mono font-bold store-primary-text">#{o.order_number}</span>
                         <span className={`text-xs px-2 py-0.5 rounded-md border ${st.cls}`}>
                           {st.label}
                         </span>
@@ -775,8 +757,7 @@ export default function StoreAdminPage() {
         {/* ⚙️ Store Settings */}
         <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800">
           <h2
-            className="text-lg font-semibold mb-4 flex items-center gap-2"
-            style={{ color: primaryColor }}
+            className="text-lg font-semibold mb-4 flex items-center gap-2 store-primary-text"
           >
             <Settings className="w-5 h-5" />
             إعدادات المتجر
@@ -868,8 +849,7 @@ export default function StoreAdminPage() {
         {/* 🏷️ Categories */}
         <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800">
           <h2
-            className="text-lg font-semibold mb-4 flex items-center gap-2"
-            style={{ color: primaryColor }}
+            className="text-lg font-semibold mb-4 flex items-center gap-2 store-primary-text"
           >
             <Tags className="w-5 h-5" />
             إدارة الأقسام
@@ -1016,8 +996,7 @@ export default function StoreAdminPage() {
           {/* Products List */}
           <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800 h-fit">
             <h2
-              className="text-lg font-semibold mb-4 flex items-center gap-2"
-              style={{ color: primaryColor }}
+              className="text-lg font-semibold mb-4 flex items-center gap-2 store-primary-text"
             >
               <Package className="w-5 h-5" />
               المنتجات الحالية
@@ -1075,8 +1054,7 @@ export default function StoreAdminPage() {
         {/* ❓ FAQs */}
         <div className="bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800">
           <h2
-            className="text-lg font-semibold mb-4 flex items-center gap-2"
-            style={{ color: primaryColor }}
+            className="text-lg font-semibold mb-4 flex items-center gap-2 store-primary-text"
           >
             <HelpCircle className="w-5 h-5" />
             الأسئلة الشائعة (البوت الذكي)

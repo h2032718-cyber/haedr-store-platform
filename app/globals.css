@@ -220,3 +220,33 @@ html.light .store-primary-text {
 }
 html.light .fill-emerald-400 { fill: #059669 !important; }
 html.light .fill-sky-400 { fill: #0284c7 !important; }
+
+/* Haedr Signature — phase 3: tints & fills */
+.store-primary-tint {
+  background-color: rgba(0, 210, 255, 0.14);
+  border: 1px solid rgba(0, 210, 255, 0.30);
+  color: var(--store-primary-raw);
+  background-color: color-mix(in srgb, var(--store-primary-raw) 14%, transparent);
+  border-color: color-mix(in srgb, var(--store-primary-raw) 30%, transparent);
+}
+.store-secondary-tint {
+  background-color: rgba(0, 255, 136, 0.14);
+  border: 1px solid rgba(0, 255, 136, 0.30);
+  color: var(--store-secondary-raw);
+  background-color: color-mix(in srgb, var(--store-secondary-raw) 14%, transparent);
+  border-color: color-mix(in srgb, var(--store-secondary-raw) 30%, transparent);
+}
+.store-secondary-fill { fill: var(--store-secondary-raw); }
+html.light .store-primary-tint {
+  background-color: color-mix(in srgb, var(--store-primary-raw) 12%, #ffffff) !important;
+  border-color: color-mix(in srgb, var(--store-primary-raw) 28%, #ffffff) !important;
+  color: color-mix(in srgb, var(--store-primary-raw) 62%, #09090b) !important;
+}
+html.light .store-secondary-tint {
+  background-color: color-mix(in srgb, var(--store-secondary-raw) 12%, #ffffff) !important;
+  border-color: color-mix(in srgb, var(--store-secondary-raw) 28%, #ffffff) !important;
+  color: color-mix(in srgb, var(--store-secondary-raw) 60%, #09090b) !important;
+}
+html.light .store-secondary-fill {
+  fill: color-mix(in srgb, var(--store-secondary-raw) 60%, #09090b) !important;
+}
