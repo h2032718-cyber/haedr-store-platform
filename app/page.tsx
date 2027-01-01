@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ShoppingBag, MessageCircle, Store, ShieldCheck, Headphones, Zap } from "lucide-react";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
 import ThemeToggle from "@/components/ThemeToggle";
+import PlatformReviewsSection from "@/components/PlatformReviewsSection";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function LandingPage() {
-  const [settingsRes, countRes] = await Promise.all([
+  const [settingsRes, countRes, reviewsRes] = await Promise.all([
     supabase
       .from("site_settings")
       .select("hero_title, hero_subtitle, hero_image_url")
@@ -21,10 +22,15 @@ export default async function LandingPage() {
     supabase
       .from("stores")
       .select("id", { count: "exact", head: true }),
+    supabase
+      .from("platform_reviews")
+      .select("*")
+      .order("created_at", { ascending: false }),
   ]);
 
   const settings = settingsRes.data;
   const storesCount = countRes.count ?? 0;
+  const reviews = (reviewsRes?.data || []) as any[];
 
   const heroTitle = settings?.hero_title || "HAEDR Technology store";
   const heroSubtitle =
@@ -178,6 +184,8 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
+
+      <PlatformReviewsSection initialReviews={reviews} />
 
       {/* Footer */}
       <footer className="bg-zinc-950 py-8 text-center border-t border-zinc-900">
