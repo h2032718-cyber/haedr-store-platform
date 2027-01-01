@@ -86,7 +86,7 @@ export default async function LandingPage() {
               تصفح المتاجر
             </Link>
             <a
-              href="https://wa.me/9639992099794?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D9%85%D8%AA%D8%AC%D8%B1%20%D8%B9%D9%84%D9%89%20%D9%85%D9%86%D8%B5%D8%A9%20Haedr%20%F0%9F%8F%AA"
+              href="https://wa.me/963999209979?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D9%85%D8%AA%D8%AC%D8%B1%20%D8%B9%D9%84%D9%89%20%D9%85%D9%86%D8%B5%D8%A9%20Haedr%20%F0%9F%8F%AA"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 bg-gradient-to-l from-emerald-400 to-emerald-500 text-zinc-950 font-bold text-lg px-8 py-4 rounded-xl hover:from-emerald-300 hover:to-emerald-400 transition-all shadow-lg"
@@ -98,7 +98,7 @@ export default async function LandingPage() {
 
         <div className="pt-2">
           <a
-            href="https://wa.me/9639992099794"
+            href="https://wa.me/963999209979"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
