@@ -999,7 +999,7 @@ export default function StoreAdminPage() {
                 {products.length}
               </span>
             </h2>
-            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+            <div className="space-y-2">
               {products.map((p) => (
                 <div
                   key={p.id}
@@ -1080,7 +1080,7 @@ export default function StoreAdminPage() {
               </button>
             </form>
 
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+            <div className="space-y-2">
               {faqs.map((f) => (
                 <div
                   key={f.id}
