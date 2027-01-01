@@ -6,6 +6,7 @@ import FacebookIcon from "@/components/FacebookIcon";
 import { supabaseServer as supabase } from "@/lib/supabase-server";
 import { DAY_KEYS, DAY_LABELS, isStoreOpenNow, formatTime12 } from "@/lib/hours";
 import ChatWidget from "@/components/ChatWidget";
+import ReviewsSection from "@/components/ReviewsSection";
 import ProductList from "@/components/ProductList";
 import VisitorTracker from "@/components/VisitorTracker";
 
@@ -115,6 +116,13 @@ export default async function StorePage({
     .from("categories")
     .select("*")
     .eq("store_id", store.id);
+
+  const { data: reviewsData } = await supabase
+    .from("reviews")
+    .select("*")
+    .eq("store_id", store.id)
+    .order("created_at", { ascending: false });
+  const reviews = (reviewsData || []) as any[];
 
   const primaryColor = store.primary_color || "#38bdf8";
   const secondaryColor = store.secondary_color || "#34d399";
@@ -264,6 +272,8 @@ export default async function StorePage({
           />
         )}
       </main>
+
+      <ReviewsSection storeId={store.id} initialReviews={reviews} />
 
       <ChatWidget
         whatsapp={store.owner_whatsapp}
