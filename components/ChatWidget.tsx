@@ -135,7 +135,7 @@ export default function ChatWidget({
       {/* Floating Toggle Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 left-6 p-4 rounded-full shadow-2xl hover:scale-105 transition-transform z-50 flex items-center justify-center store-primary-bg"
+        className="fixed bottom-6 right-6 p-4 rounded-full shadow-2xl hover:scale-105 transition-transform z-50 flex items-center justify-center store-primary-bg"
       style={{ "--store-primary-raw": primaryColor } as any}
         aria-label="المساعد الذكي"
       >
@@ -149,7 +149,7 @@ export default function ChatWidget({
       {/* Chat Panel */}
       {isOpen && (
         <div
-          className="fixed bottom-24 left-6 w-80 sm:w-96 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl z-50 flex flex-col overflow-hidden"
+          className="fixed bottom-24 right-6 w-80 sm:w-96 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl z-50 flex flex-col overflow-hidden"
           dir="rtl"
         >
           {/* Header */}
