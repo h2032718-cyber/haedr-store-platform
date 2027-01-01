@@ -19,6 +19,24 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Canonical: root domain storefront paths -> store subdomain (fix cart origin mismatch)
+  if (isRootDomain) {
+    const match = pathname.match(/^\/store\/([a-z0-9-]+)(\/.*)?$/i);
+    if (match) {
+      const slug = match[1].toLowerCase();
+      const rest = match[2] || "";
+      const isAdminPath = rest === "/admin" || rest.startsWith("/admin/");
+      if (!isAdminPath) {
+        const url = request.nextUrl.clone();
+        url.host = `${slug}.${ROOT_DOMAIN}`;
+        url.protocol = "https";
+        url.pathname = rest === "" ? "/" : rest;
+        url.search = search;
+        return NextResponse.redirect(url, 308);
+      }
+    }
+  }
+
   // Clean URLs on subdomains: /store/<slug>/... -> /...
   if (subdomain) {
     const prefix = `/store/${subdomain}`;
