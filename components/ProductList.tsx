@@ -1,8 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  LayoutGrid, ShoppingCart, List, Share2, Heart, MessageCircle, Image as ImageIcon, Package
+  LayoutGrid, ShoppingCart, List, Share2, Heart, MessageCircle, Image as ImageIcon, Package, Search, X
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { normalizeWhatsApp } from "@/lib/phone";
@@ -19,6 +20,7 @@ export default function ProductList({
   activeCategory,
   currentPage,
   totalPages,
+  searchQuery,
 }: {
   products: any[];
   categories: any[];
@@ -30,12 +32,18 @@ export default function ProductList({
   activeCategory: string;
   currentPage: number;
   totalPages: number;
+  searchQuery: string;
 }) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [visitorId, setVisitorId] = useState<string>("");
   const [wishlistedIds, setWishlistedIds] = useState<string[]>([]);
   const [actionError, setActionError] = useState<string>("");
   const { addItem } = useCart();
+  const router = useRouter();
+  const [qInput, setQInput] = useState(searchQuery || "");
+  useEffect(() => {
+    setQInput(searchQuery || "");
+  }, [searchQuery]);
 
   const primary = primaryColor || "#38bdf8";
   const secondary = secondaryColor || "#34d399";
@@ -122,9 +130,11 @@ export default function ProductList({
     window.open(whatsappUrl, "_blank");
   };
 
-  const buildUrl = (page: number, category?: string) => {
+  const buildUrl = (page: number, category?: string, qOverride?: string) => {
     const params = new URLSearchParams();
     if (category && category !== "all") params.set("category", category);
+    const qVal = qOverride !== undefined ? qOverride.trim() : (searchQuery || "").trim();
+    if (qVal) params.set("q", qVal);
     params.set("page", String(page));
     return `/store/${storeSlug}?${params.toString()}`;
   };
@@ -136,6 +146,47 @@ export default function ProductList({
           {actionError}
         </div>
       )}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          router.push(buildUrl(1, activeCategory, qInput));
+        }}
+        className="mb-5"
+      >
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-5 h-5 text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={qInput}
+              onChange={(e) => setQInput(e.target.value)}
+              placeholder="ابحث عن منتج بالاسم أو الوصف..."
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pr-10 pl-10 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-600 transition"
+              aria-label="بحث عن منتج"
+            />
+            {qInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQInput("");
+                  router.push(buildUrl(1, activeCategory, ""));
+                }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition"
+                aria-label="مسح البحث"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-2.5 rounded-xl text-sm font-bold store-primary-bg transition hover:opacity-90 shrink-0"
+          >
+            بحث
+          </button>
+        </div>
+      </form>
 
       {categories.length > 0 && (
         <div className="flex overflow-x-auto gap-2 mb-6 pb-2 scrollbar-hide" dir="rtl">
@@ -193,7 +244,7 @@ export default function ProductList({
       {products.length === 0 ? (
         <div className="text-center text-zinc-400 py-12 bg-zinc-900/40 rounded-2xl border border-zinc-800 flex flex-col items-center gap-2">
           <Package className="w-10 h-10 text-zinc-600" />
-          <p>لا توجد منتجات في هذا القسم.</p>
+          <p>{searchQuery ? `لا توجد نتائج مطابقة لبحثك عن "${searchQuery}".` : "لا توجد منتجات في هذا القسم."}</p>
         </div>
       ) : (
         <div

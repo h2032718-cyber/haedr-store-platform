@@ -34,10 +34,12 @@ export default async function StorePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ page?: string; category?: string }>;
+  searchParams: Promise<{ page?: string; category?: string; q?: string }>;
 }) {
   const { slug } = await params;
-  const { page: pageStr, category: categoryId } = await searchParams;
+  const { page: pageStr, category: categoryId, q: searchQuery } = await searchParams;
+  const q = (searchQuery || "").trim();
+  const safeQ = q.replace(/[,()%_]/g, " ").replace(/\s+/g, " ").trim();
 
   const PAGE_SIZE = 10;
   const currentPage = Math.max(1, parseInt(pageStr || "1") || 1);
@@ -81,7 +83,16 @@ export default async function StorePage({
     .order("created_at", { ascending: false });
 
   if (categoryId) {
+
     productsQuery = productsQuery.eq("category_id", categoryId);
+
+  }
+
+
+  if (safeQ) {
+
+    productsQuery = productsQuery.or(`name.ilike.%${safeQ}%,description.ilike.%${safeQ}%`);
+
   }
 
   const { data: products, count } = await productsQuery.range(
@@ -95,6 +106,7 @@ export default async function StorePage({
   if (currentPage > totalPages) {
     const qs = new URLSearchParams();
     if (categoryId) qs.set("category", categoryId);
+    if (q) qs.set("q", q);
     qs.set("page", String(totalPages));
     redirect(`/store/${slug}?${qs.toString()}`);
   }
@@ -229,7 +241,9 @@ export default async function StorePage({
           <div className="text-center py-16 bg-zinc-900/40 border border-zinc-800 rounded-2xl">
             <Store className="w-12 h-12 text-zinc-600 mx-auto mb-3" />
             <p className="text-zinc-400 text-sm">
-              {categoryId
+              {q
+              ? `لا توجد نتائج مطابقة لبحثك عن "${q}".`
+              : categoryId
                 ? "لا توجد منتجات في هذا القسم."
                 : "لا توجد منتجات معروضة حالياً."}
             </p>
@@ -243,7 +257,8 @@ export default async function StorePage({
             secondaryColor={secondaryColor}
             storeSlug={store.slug}
             storeId={store.id}
-            activeCategory={categoryId || "all"}
+            searchQuery={q}
+          activeCategory={categoryId || "all"}
             currentPage={currentPage}
             totalPages={totalPages}
           />
