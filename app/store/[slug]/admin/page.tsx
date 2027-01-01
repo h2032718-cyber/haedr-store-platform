@@ -602,7 +602,7 @@ export default function StoreAdminPage() {
               </p>
             )}
             {topWishlisted.length > 0 ? (
-              <ul className="space-y-2 max-h-48 overflow-y-auto pr-1">
+              <ul className="space-y-2">
                 {topWishlisted.map((p, idx) => (
                   <li
                     key={p.id}
