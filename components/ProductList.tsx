@@ -365,7 +365,7 @@ export default function ProductList({
                     <p className="text-zinc-400 text-sm mb-4 line-clamp-2 flex-grow">
                       {product.description}
                     </p>
-                    <div className="flex justify-between items-end mt-2">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3 mt-2">
                       {renderPrice()}
                       {renderActions()}
                     </div>
