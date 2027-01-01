@@ -27,7 +27,8 @@ export async function generateMetadata({
   return {
     title: `${store.name} | HAEDR Store Platform`,
     description: store.description || `تسوق من ${store.name} عبر منصة HAEDR`,
-  };
+  icons: { icon: "/icon.svg" },
+};
 }
 
 export default async function StorePage({

@@ -19,6 +19,7 @@ const monoFont = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  icons: { icon: "/icon.svg", shortcut: "/icon.svg", apple: "/icon.svg" },
   title: "HAEDR Store Platform | منصة المتاجر",
   description: "منصة متعددة المستأجرين لإنشاء وإدارة المتاجر الإلكترونية في سوريا",
 };
